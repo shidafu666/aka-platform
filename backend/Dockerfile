@@ -1,4 +1,4 @@
-FROM node:18-alpine
+FROM node:18-slim
 
 # 设置工作目录
 WORKDIR /app
