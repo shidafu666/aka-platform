@@ -219,8 +219,7 @@ const ProjectForm = () => {
             label="Target URL"
             rules={[
               { required: true, message: 'Please input target URL' },
-              { type: 'url', message: 'Please input a valid URL' },
-              { pattern: /^https:\/\//, message: 'URL should start with https://' },
+              { pattern: /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/.+/, message: 'Please input a valid URL (e.g. https://... or weixin://...)' },
             ]}
           >
             <Input prefix={<LinkOutlined />} placeholder="Enter target URL" />

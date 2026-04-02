@@ -23,11 +23,17 @@ const buildRedirectUrl = (targetUrl, incomingQuery) => {
     return targetUrl;
   }
 
-  const url = new URL(targetUrl);
-  for (const [key, value] of Object.entries(incomingQuery)) {
-    url.searchParams.append(key, value);
+  try {
+    const url = new URL(targetUrl);
+    for (const [key, value] of Object.entries(incomingQuery)) {
+      url.searchParams.append(key, value);
+    }
+    return url.toString();
+  } catch {
+    // 自定义 scheme（如 weixin://）无法被 URL 解析，手动拼接 query
+    const qs = new URLSearchParams(incomingQuery).toString();
+    return targetUrl + (targetUrl.includes('?') ? '&' : '?') + qs;
   }
-  return url.toString();
 };
 
 // 重定向到目标URL

@@ -23,7 +23,8 @@ const validateOwnerCount = (owners) => {
  * @returns {boolean} - 是否符合格式要求
  */
 const validateTargetUrl = (url) => {
-  const urlRegex = /^https:\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
+  // 支持 https://、http:// 和自定义 scheme（如 weixin://）
+  const urlRegex = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\/.+/;
   return urlRegex.test(url);
 };
 
@@ -43,7 +44,7 @@ router.post('/', authenticate, async (req, res) => {
     
     // 验证targetUrl格式
     if (!validateTargetUrl(targetUrl)) {
-      return res.status(400).json({ message: 'Target URL must start with https://' });
+      return res.status(400).json({ message: 'Target URL must be a valid URL (e.g. https://... or weixin://...)' });
     }
     
     // 检查shortName是否已经存在
@@ -277,7 +278,7 @@ router.put('/:id', authenticate, async (req, res) => {
     
     // 验证targetUrl格式
     if (!validateTargetUrl(targetUrl)) {
-      return res.status(400).json({ message: 'Target URL must start with https://' });
+      return res.status(400).json({ message: 'Target URL must be a valid URL (e.g. https://... or weixin://...)' });
     }
     
     // 查找项目
