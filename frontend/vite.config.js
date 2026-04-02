@@ -29,7 +29,8 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_AZURE_AD_TENANT_ID': JSON.stringify(env.VITE_AZURE_AD_TENANT_ID),
       'import.meta.env.VITE_AZURE_AD_API_CLIENT_ID': JSON.stringify(env.VITE_AZURE_AD_API_CLIENT_ID),
       'import.meta.env.VITE_REDIRECT_URI': JSON.stringify(env.VITE_REDIRECT_URI),
-      'import.meta.env.VITE_SHORT_URL_DOMAIN': JSON.stringify(env.VITE_SHORT_URL_DOMAIN)
+      'import.meta.env.VITE_SHORT_URL_DOMAIN': JSON.stringify(env.VITE_SHORT_URL_DOMAIN),
+      'import.meta.env.VITE_ENABLE_OWNER_SEARCH': JSON.stringify(env.VITE_ENABLE_OWNER_SEARCH === 'true')
     }
   }
 })
