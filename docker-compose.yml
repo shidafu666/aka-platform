@@ -37,11 +37,11 @@ services:
       - PORT=3000
       - NODE_ENV=production
       - MONGODB_URI=mongodb://root:${MONGO_PASSWORD:-example}@mongodb:27017/aka_platform?authSource=admin
-      - AZURE_AD_CLIENT_ID=${AZURE_AD_CLIENT_ID:-your-client-id}
+      - AZURE_AD_CLIENT_ID=${API_AZURE_AD_CLIENT_ID:-your-client-id}
       - AZURE_AD_TENANT_ID=${AZURE_AD_TENANT_ID:-your-tenant-id}
       - JWT_SECRET=${JWT_SECRET:-change-me-in-production}
       - BASE_URL=${BASE_URL:-http://localhost:3000}
-      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:5173}
       - ADMIN_EMAILS=${ADMIN_EMAILS:-}
     ports:
       - "3000:3000"
@@ -53,11 +53,11 @@ services:
       dockerfile: Dockerfile
       args:
         - VITE_API_URL=${VITE_API_URL:-http://localhost:3000}
-        - VITE_AZURE_AD_CLIENT_ID=${VITE_AZURE_AD_CLIENT_ID:-1a4f90e6-cfb2-49c8-806d-192e19241449}
-        - VITE_AZURE_AD_TENANT_ID=${VITE_AZURE_AD_TENANT_ID:-82d69786-2bb1-4e32-b78e-367dbbfaa7a5}
-        - VITE_AZURE_AD_API_CLIENT_ID=${VITE_AZURE_AD_API_CLIENT_ID:-63ca854f-4643-44a6-8675-796c601a0c00}
-        - VITE_REDIRECT_URI=${VITE_REDIRECT_URI:-http://localhost:5173}
-        - VITE_SHORT_URL_DOMAIN=${VITE_SHORT_URL_DOMAIN:-https://yangsa-mechrevo.tail8131a.ts.net}
+        - VITE_AZURE_AD_CLIENT_ID=${SPA_AZURE_AD_CLIENT_ID:-1a4f90e6-cfb2-49c8-806d-192e19241449}
+        - VITE_AZURE_AD_TENANT_ID=${AZURE_AD_TENANT_ID:-82d69786-2bb1-4e32-b78e-367dbbfaa7a5}
+        - VITE_AZURE_AD_API_CLIENT_ID=${API_AZURE_AD_CLIENT_ID:-63ca854f-4643-44a6-8675-796c601a0c00}
+        - VITE_REDIRECT_URI=${SPA_REDIRECT_URI:-http://localhost:5173}
+        - VITE_SHORT_URL_DOMAIN=${BASE_URL:-https://yangsa-mechrevo.tail8131a.ts.net}
     container_name: aka-platform-frontend
     restart: always
     depends_on:
