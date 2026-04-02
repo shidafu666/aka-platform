@@ -12,7 +12,7 @@ const ApprovalRecord = require('../models/ApprovalRecord');
  * @returns {boolean} - 是否符合要求
  */
 const validateOwnerCount = (owners) => {
-  return owners && owners.length >= 2;
+  return owners && owners.length >= 1;
 };
 
 /**
@@ -50,9 +50,9 @@ router.post('/', authenticate, async (req, res) => {
   try {
     const { name, description, owners, shortName, targetUrl } = req.body;
     
-    // 验证至少有两个所有者
+    // 验证至少有一个所有者
     if (!validateOwnerCount(owners)) {
-      return res.status(400).json({ message: 'Project must have at least two owners' });
+      return res.status(400).json({ message: 'Project must have at least one owner' });
     }
     
     // 验证所有者对象格式
@@ -147,9 +147,9 @@ router.put('/:id', authenticate, async (req, res) => {
   try {
     const { name, description, owners, shortName, targetUrl } = req.body;
     
-    // 验证至少有两个所有者
+    // 验证至少有一个所有者
     if (!validateOwnerCount(owners)) {
-      return res.status(400).json({ message: 'Project must have at least two owners' });
+      return res.status(400).json({ message: 'Project must have at least one owner' });
     }
     
     // 验证所有者对象格式

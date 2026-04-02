@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Form, Input, InputNumber, Button, Space, Select, message, Spin } from 'antd';
+import { Card, Form, Input, InputNumber, Button, Space, Select, Tag, message, Spin } from 'antd';
 import { Link, useParams, useNavigate } from 'react-router-dom';
+import { useMsal } from '@azure/msal-react';
 import { api } from '../services/api';
 import { searchUsers as searchGraphUsers } from '../services/graphApi';
 import { UserOutlined, LinkOutlined, TagOutlined } from '@ant-design/icons';
 import { appConfig } from '../config/appConfig';
+
+const ENABLE_OWNER_SEARCH = appConfig.enableOwnerSearch;
 
 const { Option } = Select;
 const { TextArea } = Input;
@@ -17,6 +20,7 @@ const ProjectForm = () => {
   const [isEditing, setIsEditing] = useState(false);
   const { id } = useParams();
   const navigate = useNavigate();
+  const { instance, accounts } = useMsal();
   // 使用useRef确保API请求只执行一次
   const fetchProjectRef = useRef({});
 
@@ -28,6 +32,22 @@ const ProjectForm = () => {
       fetchProjectDetail();
     }
   }, [id]);
+
+  // 当 owner 搜索关闭时，新建项目自动填入当前登录用户
+  useEffect(() => {
+    if (!ENABLE_OWNER_SEARCH && !id) {
+      const account = instance.getActiveAccount() || accounts[0];
+      if (account) {
+        const currentUser = {
+          azureId: account.localAccountId,
+          displayName: account.name || account.username,
+          email: account.username,
+        };
+        setUsers([currentUser]);
+        form.setFieldValue('owners', [currentUser.azureId]);
+      }
+    }
+  }, [accounts]);
 
   // 获取项目详情
   const fetchProjectDetail = async () => {
@@ -174,28 +194,45 @@ const ProjectForm = () => {
             name="owners"
             label="Project Owners"
             rules={[
-              { required: true, message: 'Please select project owners' },
-              { type: 'array', min: 2, message: 'At least two owners are required' },
+              { required: true, message: 'Please select at least one owner' },
+              { type: 'array', min: 1, message: 'At least one owner is required' },
             ]}
           >
-            <Select
-              mode="multiple"
-              placeholder="Search and select project owners"
-              loading={userSearchLoading}
-              onSearch={searchUsers}
-              allowClear
-              filterOption={false}
-              style={{ width: '100%' }}
-            >
-              {users.map((user) => (
-                <Option key={user.azureId} value={user.azureId}>
-                  <Space>
-                    <UserOutlined />
-                    <span>{user.displayName} ({user.email})</span>
-                  </Space>
-                </Option>
-              ))}
-            </Select>
+            {ENABLE_OWNER_SEARCH ? (
+              <Select
+                mode="multiple"
+                placeholder="Search and select project owners"
+                loading={userSearchLoading}
+                onSearch={searchUsers}
+                allowClear
+                filterOption={false}
+                style={{ width: '100%' }}
+              >
+                {users.map((user) => (
+                  <Option key={user.azureId} value={user.azureId}>
+                    <Space>
+                      <UserOutlined />
+                      <span>{user.displayName} ({user.email})</span>
+                    </Space>
+                  </Option>
+                ))}
+              </Select>
+            ) : (
+              <Select
+                mode="multiple"
+                disabled
+                style={{ width: '100%' }}
+              >
+                {users.map((user) => (
+                  <Option key={user.azureId} value={user.azureId}>
+                    <Space>
+                      <UserOutlined />
+                      <span>{user.displayName} ({user.email})</span>
+                    </Space>
+                  </Option>
+                ))}
+              </Select>
+            )}
           </Form.Item>
 
           <Form.Item
