@@ -2,6 +2,19 @@ const express = require('express');
 const router = express.Router();
 const Project = require('../models/Project');
 const AccessLog = require('../models/AccessLog');
+const fs = require('fs');
+const path = require('path');
+
+// 发送404 HTML页面的辅助函数
+const send404Page = (res) => {
+  const htmlPath = path.join(__dirname, '../views/404.html');
+  fs.readFile(htmlPath, (err, data) => {
+    if (err) {
+      return res.status(404).json({ message: 'Short URL not found' });
+    }
+    res.status(404).set('Content-Type', 'text/html').send(data);
+  });
+};
 
 // 重定向到目标URL
 router.get('/*', async (req, res) => {
@@ -11,19 +24,22 @@ router.get('/*', async (req, res) => {
     
     // 如果短链接为空，返回404
     if (!shortName) {
-      return res.status(404).json({ message: 'Short URL not found' });
+      send404Page(res);
+      return;
     }
     
     // 查找项目
     const project = await Project.findOne({ shortName });
     
     if (!project) {
-      return res.status(404).json({ message: 'Short URL not found' });
+      send404Page(res);
+      return;
     }
     
     // 检查项目是否已生效
     if (project.status !== 'approved') {
-      return res.status(404).json({ message: 'This link is not active yet' });
+      send404Page(res);
+      return;
     }
     
     // 增加点击计数
