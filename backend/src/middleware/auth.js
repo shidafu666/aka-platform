@@ -72,8 +72,9 @@ const authenticate = async (req, res, next) => {
         surname: userInfo.family_name
       });
       
-      // 检查是否为管理员用户（这里可以根据实际情况修改判断条件）
-      const isAdmin = finalEmail === 'yangsa666@outlook.com'; // 示例：将特定邮箱设置为管理员
+      // 检查是否为管理员用户（通过环境变量 ADMIN_EMAILS 配置，多个邮箱用逗号分隔）
+      const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+      const isAdmin = adminEmails.includes(finalEmail.toLowerCase());
       
       user = await User.create({
         azureId: userId,
@@ -95,8 +96,9 @@ const authenticate = async (req, res, next) => {
         user.email = userEmail;
       }
       
-      // 检查是否需要更新为管理员角色（这里可以根据实际情况修改判断条件）
-      const shouldBeAdmin = finalEmail === 'yangsa666@outlook.com';
+      // 检查是否需要更新为管理员角色（通过环境变量 ADMIN_EMAILS 配置）
+      const adminEmails = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase()).filter(Boolean);
+      const shouldBeAdmin = adminEmails.includes(finalEmail.toLowerCase());
       if (shouldBeAdmin && user.role !== 'admin') {
         user.role = 'admin';
         console.log('User role updated to admin');

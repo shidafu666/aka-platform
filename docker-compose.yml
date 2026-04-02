@@ -45,6 +45,7 @@ services:
       - JWT_SECRET=${JWT_SECRET:-change-me-in-production}
       - BASE_URL=${BASE_URL:-http://localhost:3000}
       - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost}
+      - ADMIN_EMAILS=${ADMIN_EMAILS:-}
     ports:
       - "3000:3000"
 
