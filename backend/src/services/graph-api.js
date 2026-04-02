@@ -1,45 +1,52 @@
 const { Client } = require('@microsoft/microsoft-graph-client');
-const { ClientSecretCredential } = require('@azure/identity');
 const azureADConfig = require('../config/azure-ad');
 
-// 创建一个单例的 Graph API 客户端
+// 缓存 token
+let cachedToken = null;
+let tokenExpiry = 0;
+
+// 使用 client_credentials 流直接获取 token，避免 MSAL 内部网络问题
+const getAccessTokenDirect = async () => {
+  const now = Date.now();
+  if (cachedToken && now < tokenExpiry - 60000) {
+    return cachedToken;
+  }
+
+  const tokenUrl = `https://login.microsoftonline.com/${azureADConfig.credentials.tenantID}/oauth2/v2.0/token`;
+  const params = new URLSearchParams({
+    client_id: azureADConfig.credentials.clientID,
+    client_secret: azureADConfig.credentials.clientSecret,
+    scope: 'https://graph.microsoft.com/.default',
+    grant_type: 'client_credentials',
+  });
+
+  console.log('Acquiring Graph API token via direct HTTP call...');
+  const response = await fetch(tokenUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: params.toString(),
+  });
+
+  if (!response.ok) {
+    const errorBody = await response.text();
+    throw new Error(`Token request failed (${response.status}): ${errorBody}`);
+  }
+
+  const data = await response.json();
+  cachedToken = data.access_token;
+  tokenExpiry = now + data.expires_in * 1000;
+  console.log('Graph API token acquired successfully');
+  return cachedToken;
+};
+
+// Graph API 客户端（单例）
 let graphClient = null;
 
-// 获取 Graph API 客户端
 const getGraphClient = () => {
   if (!graphClient) {
     console.log('Creating new Graph API client...');
-    console.log('Azure AD Config:', {
-      tenantID: azureADConfig.credentials.tenantID,
-      clientID: azureADConfig.credentials.clientID,
-      clientSecretExists: !!azureADConfig.credentials.clientSecret,
-      scopes: azureADConfig.graphApi.scopes
-    });
-
-    // 使用客户端凭证流获取访问令牌
-    const credential = new ClientSecretCredential(
-      azureADConfig.credentials.tenantID,
-      azureADConfig.credentials.clientID,
-      azureADConfig.credentials.clientSecret
-    );
-
-    // 创建 Graph API 客户端
     graphClient = Client.initWithMiddleware({
-      authProvider: {
-        getAccessToken: async () => {
-          try {
-            console.log('Acquiring Graph API token with scopes:', azureADConfig.graphApi.scopes);
-            const token = await credential.getToken(azureADConfig.graphApi.scopes);
-            console.log('Graph API token acquired successfully');
-            return token.token;
-          } catch (error) {
-            console.error('Error getting Graph API token:', error);
-            console.error('Token acquisition error details:', error.stack);
-            throw error;
-          }
-        }
-      },
-      debugLogging: true
+      authProvider: { getAccessToken: getAccessTokenDirect },
     });
   }
   return graphClient;

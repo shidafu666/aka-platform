@@ -4,6 +4,7 @@ services:
     image: mongo:5.0
     container_name: aka-platform-mongodb
     restart: always
+    command: ["mongod", "--quiet"]
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-example}

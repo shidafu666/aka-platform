@@ -11,7 +11,6 @@ RUN npm install --production
 
 # 复制源代码
 COPY src/ ./src
-COPY .env.example ./.env.example
 
 # 暴露端口
 EXPOSE 3000
