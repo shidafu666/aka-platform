@@ -6,7 +6,6 @@ const User = require('../models/User');
 const ApprovalRecord = require('../models/ApprovalRecord');
 const createCsvWriter = require('csv-writer').createObjectCsvWriter;
 const { pipeline } = require('stream');
-const { getUserById } = require('../services/graph-api');
 
 
 // 审批项目
@@ -29,10 +28,14 @@ router.put('/approve/:id', authenticate, authorize(['admin']), async (req, res) 
     // 保存旧状态
     const previousStatus = project.status;
     
-    // 更新项目状态
+    // 更新项目状态（审批者信息从 req.user 获取）
     project.status = status;
     project.approvalInfo = {
-      approver: req.user.azureId,
+      approver: {
+        azureId: req.user.azureId,
+        displayName: req.user.displayName,
+        email: req.user.email
+      },
       approvedAt: Date.now(),
       comments
     };
@@ -77,78 +80,16 @@ router.get('/projects', authenticate, authorize(['admin']), async (req, res) => 
       query.status = status;
     }
     
-    // 执行查询
+    // 执行查询（owners 和 approver 信息已存储在文档中，无需额外解析）
     const projects = await Project.find(query)
       .sort({ 'stats.updatedAt': -1 })
       .skip(skip)
       .limit(parseInt(limit));
     
-    // 为每个项目获取所有者和审批者的详细信息
-    const processedProjects = await Promise.all(projects.map(async (project) => {
-      // 将Mongoose文档转换为普通JavaScript对象
-      const projectObj = project.toObject();
-      
-      // 获取所有者详细信息 - 直接从Graph API获取
-      projectObj.owners = await Promise.all(projectObj.owners.map(async (azureId) => {
-        try {
-          const user = await getUserById(azureId);
-          if (user) {
-            return {
-              azureId: user.id,
-              displayName: user.displayName,
-              email: user.mail || user.userPrincipalName
-            };
-          } else {
-            return {
-              azureId,
-              displayName: 'Unknown User',
-              email: `${azureId}@unknown.com`
-            };
-          }
-        } catch (error) {
-          console.error(`Error getting owner ${azureId} from Graph API:`, error);
-          return {
-            azureId,
-            displayName: 'Unknown User',
-            email: `${azureId}@unknown.com`
-          };
-        }
-      }));
-      
-      // 获取审批者详细信息 - 直接从Graph API获取
-      if (projectObj.approvalInfo && projectObj.approvalInfo.approver) {
-        try {
-          const approver = await getUserById(projectObj.approvalInfo.approver);
-          if (approver) {
-            projectObj.approvalInfo.approver = {
-              azureId: approver.id,
-              displayName: approver.displayName,
-              email: approver.mail || approver.userPrincipalName
-            };
-          } else {
-            projectObj.approvalInfo.approver = {
-              azureId: projectObj.approvalInfo.approver,
-              displayName: 'Unknown User',
-              email: `${projectObj.approvalInfo.approver}@unknown.com`
-            };
-          }
-        } catch (error) {
-          console.error(`Error getting approver ${projectObj.approvalInfo.approver} from Graph API:`, error);
-          projectObj.approvalInfo.approver = {
-            azureId: projectObj.approvalInfo.approver,
-            displayName: 'Unknown User',
-            email: `${projectObj.approvalInfo.approver}@unknown.com`
-          };
-        }
-      }
-      
-      return projectObj;
-    }));
-    
     // 获取总数
     const total = await Project.countDocuments(query);
     
-    res.json({ projects: processedProjects, total, page: parseInt(page), limit: parseInt(limit) });
+    res.json({ projects, total, page: parseInt(page), limit: parseInt(limit) });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -157,65 +98,8 @@ router.get('/projects', authenticate, authorize(['admin']), async (req, res) => 
 // 导出所有项目为CSV
 router.get('/export/csv', authenticate, authorize(['admin']), async (req, res) => {
   try {
-    // 获取所有项目
+    // 获取所有项目（owners 和 approver 信息已存储在文档中）
     const projects = await Project.find({});
-    
-    // 为每个项目获取所有者和审批者的详细信息
-    for (const project of projects) {
-      // 获取所有者详细信息 - 直接从Graph API获取
-      project.owners = await Promise.all(project.owners.map(async (azureId) => {
-        try {
-          const user = await getUserById(azureId);
-          if (user) {
-            return {
-              azureId: user.id,
-              displayName: user.displayName,
-              email: user.mail || user.userPrincipalName
-            };
-          } else {
-            return {
-              azureId,
-              displayName: 'Unknown User',
-              email: `${azureId}@unknown.com`
-            };
-          }
-        } catch (error) {
-          console.error(`Error getting owner ${azureId} from Graph API:`, error);
-          return {
-            azureId,
-            displayName: 'Unknown User',
-            email: `${azureId}@unknown.com`
-          };
-        }
-      }));
-      
-      // 获取审批者详细信息 - 直接从Graph API获取
-      if (project.approvalInfo && project.approvalInfo.approver) {
-        try {
-          const approver = await getUserById(project.approvalInfo.approver);
-          if (approver) {
-            project.approvalInfo.approver = {
-              azureId: approver.id,
-              displayName: approver.displayName,
-              email: approver.mail || approver.userPrincipalName
-            };
-          } else {
-            project.approvalInfo.approver = {
-              azureId: project.approvalInfo.approver,
-              displayName: 'Unknown User',
-              email: `${project.approvalInfo.approver}@unknown.com`
-            };
-          }
-        } catch (error) {
-          console.error(`Error getting approver ${project.approvalInfo.approver} from Graph API:`, error);
-          project.approvalInfo.approver = {
-            azureId: project.approvalInfo.approver,
-            displayName: 'Unknown User',
-            email: `${project.approvalInfo.approver}@unknown.com`
-          };
-        }
-      }
-    }
     
     // CSV配置
     const csvWriter = createCsvWriter({

@@ -14,8 +14,9 @@ const projectSchema = new mongoose.Schema({
   
   // 项目所有者（至少两个用户）
   owners: [{
-    type: String,
-    required: true
+    azureId: { type: String, required: true },
+    displayName: { type: String, required: true },
+    email: { type: String, required: true }
   }],
   
   // 短链接信息
@@ -42,7 +43,9 @@ const projectSchema = new mongoose.Schema({
   // 审批信息
   approvalInfo: {
     approver: {
-      type: String
+      azureId: String,
+      displayName: String,
+      email: String
     },
     approvedAt: Date,
     comments: String
@@ -77,7 +80,7 @@ const projectSchema = new mongoose.Schema({
 
 // 索引优化
 projectSchema.index({ shortName: 1 });
-projectSchema.index({ owners: 1 });
+projectSchema.index({ 'owners.azureId': 1 });
 projectSchema.index({ status: 1 });
 
 module.exports = mongoose.model('Project', projectSchema);

@@ -4,17 +4,24 @@ const mongoose = require('mongoose');
 const { authenticate } = require('../middleware/auth');
 const Project = require('../models/Project');
 const ApprovalRecord = require('../models/ApprovalRecord');
-const User = require('../models/User');
-const { searchUsers, getUserById } = require('../services/graph-api');
 
 
 /**
  * 辅助函数：验证项目所有者数量
- * @param {Array} owners - 所有者邮箱数组
+ * @param {Array} owners - 所有者数组
  * @returns {boolean} - 是否符合要求
  */
 const validateOwnerCount = (owners) => {
   return owners && owners.length >= 2;
+};
+
+/**
+ * 辅助函数：验证所有者对象格式
+ * @param {Array} owners - 所有者数组
+ * @returns {boolean} - 每个元素是否包含 azureId, displayName, email
+ */
+const validateOwnerFormat = (owners) => {
+  return owners.every(o => o.azureId && o.displayName && o.email);
 };
 
 /**
@@ -28,6 +35,12 @@ const validateTargetUrl = (url) => {
   return urlRegex.test(url);
 };
 
+/**
+ * 辅助函数：检查用户是否是项目所有者
+ */
+const isProjectOwner = (project, azureId) => {
+  return project.owners.some(o => o.azureId === azureId);
+};
 
 
 /**
@@ -42,6 +55,11 @@ router.post('/', authenticate, async (req, res) => {
       return res.status(400).json({ message: 'Project must have at least two owners' });
     }
     
+    // 验证所有者对象格式
+    if (!validateOwnerFormat(owners)) {
+      return res.status(400).json({ message: 'Each owner must have azureId, displayName, and email' });
+    }
+    
     // 验证targetUrl格式
     if (!validateTargetUrl(targetUrl)) {
       return res.status(400).json({ message: 'Target URL must be a valid URL (e.g. https://... or weixin://...)' });
@@ -53,11 +71,11 @@ router.post('/', authenticate, async (req, res) => {
       return res.status(400).json({ message: 'Short name already exists' });
     }
     
-    // 创建新项目
+    // 创建新项目（owners 已包含完整用户信息）
     const project = new Project({
       name,
       description,
-      owners: owners,
+      owners,
       shortName,
       targetUrl,
       status: 'pending'
@@ -75,49 +93,7 @@ router.post('/', authenticate, async (req, res) => {
       comments: 'Project created'
     });
     
-    // 将Mongoose文档转换为普通JavaScript对象
-    const projectObj = project.toObject();
-    
-    // 添加调试日志，检查projectObj是否包含shortName字段
-    console.log(`Project object after toObject():`, JSON.stringify(projectObj, null, 2));
-    console.log(`Project shortName:`, projectObj.shortName);
-    
-    // 将owners数组中的azureId转换为完整的用户信息
-    const formattedOwners = await Promise.all(projectObj.owners.map(async (azureId) => {
-      try {
-        // 直接通过Graph API获取用户信息
-        console.log(`Getting user ${azureId} from Graph API for new project`);
-        const matchedUser = await getUserById(azureId);
-        
-        if (matchedUser) {
-          // 将Graph API返回的用户信息转换为与本地用户一致的格式
-          return {
-            azureId: matchedUser.id,
-            displayName: matchedUser.displayName,
-            email: matchedUser.mail || matchedUser.userPrincipalName || `${azureId}@unknown.com`
-          };
-        } else {
-          // 如果Graph API也没有找到用户，返回一个默认对象
-          return {
-            azureId,
-            displayName: 'Unknown User',
-            email: `${azureId}@unknown.com`
-          };
-        }
-      } catch (graphError) {
-        console.error(`Error getting user ${azureId} from Graph API for new project:`, graphError);
-        // 如果Graph API调用失败，返回一个默认对象
-        return {
-          azureId,
-          displayName: 'Unknown User',
-          email: `${azureId}@unknown.com`
-        };
-      }
-    }));
-    
-    projectObj.owners = formattedOwners;
-    
-    res.status(201).json(projectObj);
+    res.status(201).json(project.toObject());
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -128,53 +104,8 @@ router.post('/', authenticate, async (req, res) => {
  */
 router.get('/', authenticate, async (req, res) => {
   try {
-    const projects = await Project.find({ owners: req.user.azureId })
+    const projects = await Project.find({ 'owners.azureId': req.user.azureId })
       .sort({ 'stats.updatedAt': -1 });
-    
-    // 将所有项目的owners转换为完整的用户信息
-    for (const project of projects) {
-      const ownerDetailsMap = new Map();
-      
-      // 保持原顺序，确保所有owner都被显示
-      const formattedOwners = await Promise.all(project.owners.map(async (azureId) => {
-        try {
-          // 直接通过Graph API获取用户信息
-          console.log(`Getting user ${azureId} from Graph API`);
-          const matchedUser = await getUserById(azureId);
-          
-          if (matchedUser) {
-            // 将Graph API返回的用户信息转换为与本地用户一致的格式
-            const formattedUser = {
-              azureId: matchedUser.id,
-              displayName: matchedUser.displayName,
-              email: matchedUser.mail || matchedUser.userPrincipalName || `${azureId}@unknown.com`
-            };
-            
-            // 将用户信息存入map，以便后续使用
-            ownerDetailsMap.set(azureId, formattedUser);
-            
-            return formattedUser;
-          } else {
-            // 如果Graph API也没有找到用户，返回一个默认对象
-            return {
-              azureId,
-              displayName: 'Unknown User',
-              email: `${azureId}@unknown.com`
-            };
-          }
-        } catch (graphError) {
-          console.error(`Error getting user ${azureId} from Graph API:`, graphError);
-          // 如果Graph API调用失败，返回一个默认对象
-          return {
-            azureId,
-            displayName: 'Unknown User',
-            email: `${azureId}@unknown.com`
-          };
-        }
-      }));
-      
-      project.owners = formattedOwners;
-    }
     
     res.json(projects);
   } catch (error) {
@@ -195,69 +126,14 @@ router.get('/:id', authenticate, async (req, res) => {
     }
     
     // 验证用户是否有权限查看（必须是所有者或管理员）
-    const isOwner = project.owners.includes(req.user.azureId);
+    const isOwner = isProjectOwner(project, req.user.azureId);
     const isAdmin = req.user.role === 'admin';
     
     if (!isOwner && !isAdmin) {
       return res.status(403).json({ message: 'Forbidden: You are not authorized to view this project' });
     }
     
-    // 将Mongoose文档转换为普通JavaScript对象
-    const projectObj = project.toObject();
-    
-    // 将owners数组中的azureId转换为完整的用户信息
-    const ownerDetailsMap = new Map();
-    
-    // 保持原顺序，确保所有owner都被显示
-    console.log(`Original project owners:`, projectObj.owners);
-    const formattedOwners = await Promise.all(projectObj.owners.map(async (azureId) => {
-      try {
-        // 直接通过Graph API获取用户信息
-        console.log(`Getting user ${azureId} from Graph API`);
-        const matchedUser = await getUserById(azureId);
-        
-        console.log(`Graph API response for ${azureId}:`, JSON.stringify(matchedUser, null, 2));
-        
-        if (matchedUser) {
-          // 将Graph API返回的用户信息转换为与本地用户一致的格式
-          const formattedUser = {
-            azureId: matchedUser.id,
-            displayName: matchedUser.displayName,
-            email: matchedUser.mail || matchedUser.userPrincipalName || `${azureId}@unknown.com`
-          };
-          
-          console.log(`Formatted user for ${azureId}:`, formattedUser);
-          
-          // 将用户信息存入map，以便后续使用
-          ownerDetailsMap.set(azureId, formattedUser);
-          
-          return formattedUser;
-        } else {
-          // 如果Graph API也没有找到用户，返回一个默认对象
-          return {
-            azureId,
-            displayName: 'Unknown User',
-            email: `${azureId}@unknown.com`
-          };
-        }
-      } catch (graphError) {
-        console.error(`Error getting user ${azureId} from Graph API:`, graphError);
-        // 如果Graph API调用失败，返回一个默认对象
-        return {
-          azureId,
-          displayName: 'Unknown User',
-          email: `${azureId}@unknown.com`
-        };
-      }
-    }));
-
-    console.log(`Formatted owners array:`, formattedOwners);
-    
-    projectObj.owners = formattedOwners;
-    
-    console.log(`Final project object being returned:`, JSON.stringify(projectObj, null, 2));
-    
-    res.json(projectObj);
+    res.json(project.toObject());
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -274,6 +150,11 @@ router.put('/:id', authenticate, async (req, res) => {
     // 验证至少有两个所有者
     if (!validateOwnerCount(owners)) {
       return res.status(400).json({ message: 'Project must have at least two owners' });
+    }
+    
+    // 验证所有者对象格式
+    if (!validateOwnerFormat(owners)) {
+      return res.status(400).json({ message: 'Each owner must have azureId, displayName, and email' });
     }
     
     // 验证targetUrl格式
@@ -297,20 +178,20 @@ router.put('/:id', authenticate, async (req, res) => {
     }
     
     // 验证用户是否有权限更新（必须是所有者）
-    if (!project.owners.includes(req.user.azureId)) {
+    if (!isProjectOwner(project, req.user.azureId)) {
       return res.status(403).json({ message: 'Forbidden: You are not an owner of this project' });
     }
     
     // 保存旧状态
     const previousStatus = project.status;
     
-    // 更新项目
+    // 更新项目（owners 已包含完整用户信息）
     project.name = name;
     project.description = description;
     project.owners = owners;
     project.shortName = shortName;
     project.targetUrl = targetUrl;
-    project.status = 'pending'; // 更新后回到待审批状态
+    project.status = 'pending';
     project.stats.updatedAt = Date.now();
     
     await project.save();
@@ -325,45 +206,7 @@ router.put('/:id', authenticate, async (req, res) => {
       comments: 'Project updated'
     });
     
-    // 将Mongoose文档转换为普通JavaScript对象
-    const projectObj = project.toObject();
-    
-    // 将owners数组中的azureId转换为完整的用户信息
-    const formattedOwners = await Promise.all(projectObj.owners.map(async (azureId) => {
-      try {
-        // 直接通过Graph API获取用户信息
-        console.log(`Getting user ${azureId} from Graph API for updated project`);
-        const matchedUser = await getUserById(azureId);
-        
-        if (matchedUser) {
-          // 将Graph API返回的用户信息转换为与本地用户一致的格式
-          return {
-            azureId: matchedUser.id,
-            displayName: matchedUser.displayName,
-            email: matchedUser.mail || matchedUser.userPrincipalName || `${azureId}@unknown.com`
-          };
-        } else {
-          // 如果Graph API也没有找到用户，返回一个默认对象
-          return {
-            azureId,
-            displayName: 'Unknown User',
-            email: `${azureId}@unknown.com`
-          };
-        }
-      } catch (graphError) {
-        console.error(`Error getting user ${azureId} from Graph API for updated project:`, graphError);
-        // 如果Graph API调用失败，返回一个默认对象
-        return {
-          azureId,
-          displayName: 'Unknown User',
-          email: `${azureId}@unknown.com`
-        };
-      }
-    }));
-    
-    projectObj.owners = formattedOwners;
-    
-    res.json(projectObj);
+    res.json(project.toObject());
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
@@ -390,7 +233,7 @@ router.delete('/:id', authenticate, async (req, res) => {
     }
     
     // 验证用户是否有权限删除（必须是所有者或管理员）
-    const isOwner = project.owners.includes(req.user.azureId);
+    const isOwner = isProjectOwner(project, req.user.azureId);
     const isAdmin = req.user.role === 'admin';
     
     if (!isOwner && !isAdmin) {
