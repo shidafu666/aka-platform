@@ -72,8 +72,6 @@ export const api = {
       throw error;
     }
   },
-  searchUsers: (query) => apiClient.get(`/auth/users?search=${query}`),
-
   // Projects API
   createProject: (data) => apiClient.post('/projects', data),
   getProjects: () => apiClient.get('/projects'),

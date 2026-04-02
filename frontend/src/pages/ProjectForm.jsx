@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Card, Form, Input, InputNumber, Button, Space, Select, message, Spin } from 'antd';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import { searchUsers as searchGraphUsers } from '../services/graphApi';
 import { UserOutlined, LinkOutlined, TagOutlined } from '@ant-design/icons';
 import { appConfig } from '../config/appConfig';
 
@@ -78,18 +79,10 @@ const ProjectForm = () => {
     
     try {
       setUserSearchLoading(true);
-      console.log('Searching users with value:', value);
-      const response = await api.searchUsers(value);
-      console.log('User search response:', response);
-      console.log('User search response data:', response.data);
-      setUsers(response.data);
+      const results = await searchGraphUsers(value);
+      setUsers(results);
     } catch (error) {
       console.error('Failed to search users:', error);
-      console.error('Error name:', error.name);
-      console.error('Error message:', error.message);
-      console.error('Error config:', error.config);
-      console.error('Error response:', error.response);
-      console.error('Error details:', error.response?.data || error.message || error);
       message.error('Failed to search users');
     } finally {
       setUserSearchLoading(false);
@@ -101,9 +94,17 @@ const ProjectForm = () => {
     try {
       setLoading(true);
       
-      // 准备提交数据
+      // 准备提交数据 — 将 owners 从 [azureId] 映射为 [{ azureId, displayName, email }]
+      const ownerObjects = values.owners.map(azureId => {
+        const user = users.find(u => u.azureId === azureId);
+        return user
+          ? { azureId: user.azureId, displayName: user.displayName, email: user.email }
+          : { azureId, displayName: 'Unknown User', email: `${azureId}@unknown.com` };
+      });
+
       const projectData = {
         ...values,
+        owners: ownerObjects,
         targetUrl: values.targetUrl.trim(),
       };
 
