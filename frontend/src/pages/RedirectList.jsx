@@ -208,6 +208,7 @@ const RedirectList = () => {
             showQuickJumper: true,
           }}
           locale={{ emptyText: 'No redirects found' }}
+          scroll={{ x: 'max-content' }}
         />
       </Card>
 

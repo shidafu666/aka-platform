@@ -230,6 +230,7 @@ const RedirectApproval = () => {
               total: totalRedirects,
             }}
             locale={{ emptyText: 'No redirects found' }}
+            scroll={{ x: 'max-content' }}
           />
         </Space>
       </Card>
