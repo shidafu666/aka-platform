@@ -30,7 +30,7 @@ const AppInitializer = ({ children }) => {
           // 尝试静默获取令牌，确保会话有效
           await instance.acquireTokenSilent({
             account: cachedAccounts[0],
-            scopes: ['api://63ca854f-4643-44a6-8675-796c601a0c00/user_impersonation'],
+            scopes: [`api://${import.meta.env.VITE_AZURE_AD_API_CLIENT_ID}/user_impersonation`],
           });
         }
       } catch (error) {

@@ -21,22 +21,20 @@ apiClient.interceptors.request.use(
         return config;
       }
 
-      // 获取访问令牌
-      const accessToken = await msalInstance.acquireTokenSilent({
+      // 使用 access token 调用后端 API
+      const result = await msalInstance.acquireTokenSilent({
         account: accounts[0],
-        scopes: ['api://63ca854f-4643-44a6-8675-796c601a0c00/user_impersonation'],
+        scopes: [`api://${import.meta.env.VITE_AZURE_AD_API_CLIENT_ID}/user_impersonation`],
       });
 
-      // 添加令牌到请求头
-      config.headers.Authorization = `Bearer ${accessToken.accessToken}`;
+      config.headers.Authorization = `Bearer ${result.accessToken}`;
     } catch (error) {
-      // 如果静默获取令牌失败，尝试交互式获取
       if (error.name === 'InteractionRequiredAuthError') {
-        console.warn('Token acquisition required interaction, proceeding without token');
-        // 不抛出错误，让请求继续进行
+        await msalInstance.acquireTokenRedirect({
+          scopes: [`api://${import.meta.env.VITE_AZURE_AD_API_CLIENT_ID}/user_impersonation`],
+        });
       } else {
-        console.warn('Error acquiring token, proceeding without token:', error.message);
-        // 不抛出错误，让请求继续进行
+        console.warn('Error acquiring token:', error.message);
       }
     }
 
