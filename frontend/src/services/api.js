@@ -70,20 +70,20 @@ export const api = {
       throw error;
     }
   },
-  // Projects API
-  createProject: (data) => apiClient.post('/projects', data),
-  getProjects: () => apiClient.get('/projects'),
-  getProjectById: (id) => apiClient.get(`/projects/${id}`),
-  updateProject: (id, data) => apiClient.put(`/projects/${id}`, data),
-  deleteProject: (id) => apiClient.delete(`/projects/${id}`),
+  // Redirects API
+  createRedirect: (data) => apiClient.post('/redirects', data),
+  getRedirects: () => apiClient.get('/redirects'),
+  getRedirectById: (id) => apiClient.get(`/redirects/${id}`),
+  updateRedirect: (id, data) => apiClient.put(`/redirects/${id}`, data),
+  deleteRedirect: (id) => apiClient.delete(`/redirects/${id}`),
 
   // Admin API
-  approveProject: (id, data) => apiClient.put(`/admin/approve/${id}`, data),
-  getAllProjects: (params) => apiClient.get('/admin/projects', { params }),
+  approveRedirect: (id, data) => apiClient.put(`/admin/approve/${id}`, data),
+  getAllRedirects: (params) => apiClient.get('/admin/redirects', { params }),
   exportCsv: () => apiClient.get('/admin/export/csv', { responseType: 'blob' }),
 
   // Stats API
-  getProjectTrends: (days) => apiClient.get(`/stats/trends/projects?days=${days}`),
+  getRedirectTrends: (days) => apiClient.get(`/stats/trends/redirects?days=${days}`),
   getClickTrends: (days) => apiClient.get(`/stats/trends/clicks?days=${days}`),
   getTopShortUrls: (days) => apiClient.get(`/stats/top/short-urls?days=${days}`),
   getTopUsers: (days) => apiClient.get(`/stats/top/users?days=${days}`)

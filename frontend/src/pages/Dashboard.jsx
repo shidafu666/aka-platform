@@ -5,12 +5,12 @@ import { api } from '../services/api';
 
 const Dashboard = () => {
   const [stats, setStats] = useState({
-    totalProjects: 0,
-    pendingProjects: 0,
-    approvedProjects: 0,
-    rejectedProjects: 0
+    totalRedirects: 0,
+    pendingRedirects: 0,
+    approvedRedirects: 0,
+    rejectedRedirects: 0
   });
-  const [recentProjects, setRecentProjects] = useState([]);
+  const [recentRedirects, setRecentRedirects] = useState([]);
   const [loading, setLoading] = useState(true);
   
   // 使用useRef确保API请求只执行一次
@@ -20,28 +20,28 @@ const Dashboard = () => {
     // 获取用户项目统计
     const fetchStats = async () => {
       try {
-        const response = await api.getProjects();
-        const projects = response.data;
+        const response = await api.getRedirects();
+        const redirects = response.data;
         
-        // 统计项目状态
-        const total = projects.length;
-        const pending = projects.filter(p => p.status === 'pending').length;
-        const approved = projects.filter(p => p.status === 'approved').length;
-        const rejected = projects.filter(p => p.status === 'rejected').length;
+        // 统计Redirect状态
+        const total = redirects.length;
+        const pending = redirects.filter(p => p.status === 'pending').length;
+        const approved = redirects.filter(p => p.status === 'approved').length;
+        const rejected = redirects.filter(p => p.status === 'rejected').length;
 
         setStats({
-          totalProjects: total,
-          pendingProjects: pending,
-          approvedProjects: approved,
-          rejectedProjects: rejected
+          totalRedirects: total,
+          pendingRedirects: pending,
+          approvedRedirects: approved,
+          rejectedRedirects: rejected
         });
 
-        // 获取最近的5个项目
-        const sortedProjects = [...projects].sort((a, b) => 
+        // 获取最近的5个Redirect
+        const sortedRedirects = [...redirects].sort((a, b) => 
           new Date(b.createdAt) - new Date(a.createdAt)
         ).slice(0, 5);
 
-        setRecentProjects(sortedProjects);
+        setRecentRedirects(sortedRedirects);
       } catch (error) {
         console.error('Failed to fetch dashboard data:', error);
       } finally {
@@ -76,8 +76,8 @@ const Dashboard = () => {
         <Col span={6}>
           <Card hoverable>
             <Statistic
-              title="Total Projects"
-              value={stats.totalProjects}
+              title="Total Redirects"
+              value={stats.totalRedirects}
               prefix={<CopyOutlined />}
             />
           </Card>
@@ -85,8 +85,8 @@ const Dashboard = () => {
         <Col span={6}>
           <Card hoverable>
             <Statistic
-              title="Pending Projects"
-              value={stats.pendingProjects}
+              title="Pending Redirects"
+              value={stats.pendingRedirects}
               prefix={<ClockCircleOutlined />}
               valueStyle={{ color: '#faad14' }}
             />
@@ -95,8 +95,8 @@ const Dashboard = () => {
         <Col span={6}>
           <Card hoverable>
             <Statistic
-              title="Approved Projects"
-              value={stats.approvedProjects}
+              title="Approved Redirects"
+              value={stats.approvedRedirects}
               prefix={<CheckCircleOutlined />}
               valueStyle={{ color: '#52c41a' }}
             />
@@ -105,8 +105,8 @@ const Dashboard = () => {
         <Col span={6}>
           <Card hoverable>
             <Statistic
-              title="Rejected Projects"
-              value={stats.rejectedProjects}
+              title="Rejected Redirects"
+              value={stats.rejectedRedirects}
               prefix={<CloseCircleOutlined />}
               valueStyle={{ color: '#f5222d' }}
             />
@@ -116,19 +116,19 @@ const Dashboard = () => {
 
       <Row gutter={[16, 16]}>
         <Col span={12}>
-          <Card title="Project Status Distribution" loading={loading}>
+          <Card title="Redirect Status Distribution" loading={loading}>
             <div style={{ padding: 24 }}>
               <Row gutter={[16, 16]}>
                 <Col span={12}>
                   <div style={{ textAlign: 'center' }}>
-                    <Progress type="circle" percent={stats.totalProjects > 0 ? (stats.approvedProjects / stats.totalProjects) * 100 : 0} 
+                    <Progress type="circle" percent={stats.totalRedirects > 0 ? (stats.approvedRedirects / stats.totalRedirects) * 100 : 0} 
                               strokeColor="#52c41a" format={(percent) => `${Math.round(percent)}%`} />
                     <div style={{ marginTop: 16 }}>Approved</div>
                   </div>
                 </Col>
                 <Col span={12}>
                   <div style={{ textAlign: 'center' }}>
-                    <Progress type="circle" percent={stats.totalProjects > 0 ? (stats.pendingProjects / stats.totalProjects) * 100 : 0} 
+                    <Progress type="circle" percent={stats.totalRedirects > 0 ? (stats.pendingRedirects / stats.totalRedirects) * 100 : 0} 
                               strokeColor="#faad14" format={(percent) => `${Math.round(percent)}%`} />
                     <div style={{ marginTop: 16 }}>Pending</div>
                   </div>
@@ -137,7 +137,7 @@ const Dashboard = () => {
               <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
                 <Col span={12}>
                   <div style={{ textAlign: 'center' }}>
-                    <Progress type="circle" percent={stats.totalProjects > 0 ? (stats.rejectedProjects / stats.totalProjects) * 100 : 0} 
+                    <Progress type="circle" percent={stats.totalRedirects > 0 ? (stats.rejectedRedirects / stats.totalRedirects) * 100 : 0} 
                               strokeColor="#f5222d" format={(percent) => `${Math.round(percent)}%`} />
                     <div style={{ marginTop: 16 }}>Rejected</div>
                   </div>
@@ -148,27 +148,27 @@ const Dashboard = () => {
         </Col>
 
         <Col span={12}>
-          <Card title="Recent Projects" loading={loading}>
+          <Card title="Recent Redirects" loading={loading}>
             <List
-              dataSource={recentProjects}
-              renderItem={(project) => (
+              dataSource={recentRedirects}
+              renderItem={(redirect) => (
                 <List.Item
-                  actions={[getStatusTag(project.status)]}
+                  actions={[getStatusTag(redirect.status)]}
                 >
                   <List.Item.Meta
-                    title={<a href={`/projects/${project._id}`}>{project.name}</a>}
+                    title={<a href={`/redirects/${redirect._id}`}>{redirect.name}</a>}
                     description={
                       <div>
-                        <div>{project.description || 'No description'}</div>
+                        <div>{redirect.description || 'No description'}</div>
                         <div style={{ color: '#666', fontSize: 12, marginTop: 4 }}>
-                          {new Date(project.createdAt).toLocaleDateString()}
+                          {new Date(redirect.createdAt).toLocaleDateString()}
                         </div>
                       </div>
                     }
                   />
                 </List.Item>
               )}
-              locale={{ emptyText: 'No projects yet' }}
+              locale={{ emptyText: 'No redirects yet' }}
             />
           </Card>
         </Col>

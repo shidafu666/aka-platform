@@ -8,9 +8,9 @@ import { appConfig } from '../config/appConfig';
 const { Option } = Select;
 const { Search } = Input;
 
-const ProjectApproval = () => {
-  const [projects, setProjects] = useState([]);
-  const [totalProjects, setTotalProjects] = useState(0);
+const RedirectApproval = () => {
+  const [redirects, setRedirects] = useState([]);
+  const [totalRedirects, setTotalRedirects] = useState(0);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({
     status: 'pending',
@@ -19,65 +19,65 @@ const ProjectApproval = () => {
     limit: 100,
   });
   const navigate = useNavigate();
-  const fetchProjectsRef = useRef({});
+  const fetchRedirectsRef = useRef({});
 
   useEffect(() => {
     // 创建一个唯一的键来标识当前请求
     const requestKey = JSON.stringify(filters);
     
     // 如果当前请求已经在进行中，就不要重复请求
-    if (fetchProjectsRef.current[requestKey]) {
+    if (fetchRedirectsRef.current[requestKey]) {
       return;
     }
     
     // 标记当前请求正在进行中
-    fetchProjectsRef.current[requestKey] = true;
+    fetchRedirectsRef.current[requestKey] = true;
     
     // 执行请求
-    fetchProjects()
+    fetchRedirects()
       .finally(() => {
         // 请求完成后移除标记
-        delete fetchProjectsRef.current[requestKey];
+        delete fetchRedirectsRef.current[requestKey];
       });
   }, [filters]);
 
-  // 获取所有项目
-  const fetchProjects = async () => {
+  // 获取所有Redirect
+  const fetchRedirects = async () => {
     try {
       setLoading(true);
-      const response = await api.getAllProjects({
+      const response = await api.getAllRedirects({
         page: filters.page,
         limit: filters.limit,
         status: filters.status,
         search: filters.search,
       });
-      // 确保projects始终是一个数组
-      setProjects(Array.isArray(response.data?.projects) ? response.data.projects : []);
-      // 设置总项目数
-      setTotalProjects(response.data?.total || 0);
+      // 确俛directs始终是一个数组
+      setRedirects(Array.isArray(response.data?.projects) ? response.data.projects : []);
+      // 设置总Redirect数
+      setTotalRedirects(response.data?.total || 0);
     } catch (error) {
-      console.error('Failed to fetch projects:', error);
-      message.error('Failed to load projects');
-      setProjects([]); // 发生错误时设置为空数组
-      setTotalProjects(0);
+      console.error('Failed to fetch redirects:', error);
+      message.error('Failed to load redirects');
+      setRedirects([]); // 发生错误时设置为空数组
+      setTotalRedirects(0);
     } finally {
       setLoading(false);
     }
   };
 
-  // 处理项目审批
+  // 处理Redirect审批
   const handleApprove = async (id, approved) => {
     try {
       setLoading(true);
       // 将approved参数转换为后端期望的status字段格式
-      await api.approveProject(id, { status: approved ? 'approved' : 'rejected' });
-      message.success(`Project ${approved ? 'approved' : 'rejected'} successfully`);
-      fetchProjects(); // 刷新项目列表
+      await api.approveRedirect(id, { status: approved ? 'approved' : 'rejected' });
+      message.success(`Redirect ${approved ? 'approved' : 'rejected'} successfully`);
+      fetchRedirects(); // 刷新Redirect列表
     } catch (error) {
-      console.error('Failed to update project status:', error);
+      console.error('Failed to update redirect status:', error);
       console.error('Error details:', error.response?.data);
       console.error('Error status:', error.response?.status);
-      message.error('Failed to update project status: ' + (error.response?.data?.message || error.message));
+      message.error('Failed to update redirect status: ' + (error.response?.data?.message || error.message));
     } finally {
       setLoading(false);
     }
@@ -103,7 +103,7 @@ const ProjectApproval = () => {
       title: 'Name',
       dataIndex: 'name',
       key: 'name',
-      render: (text, record) => <a href={`/projects/${record._id}`}>{text}</a>,
+      render: (text, record) => <a href={`/redirects/${record._id}`}>{text}</a>,
     },
     {
       title: 'Short URL',
@@ -172,7 +172,7 @@ const ProjectApproval = () => {
       key: 'actions',
       render: (_, record) => (
         <Space size="middle">
-          <Button type="default" icon={<EyeOutlined />} size="small" onClick={() => navigate(`/projects/${record._id}`)}>
+          <Button type="default" icon={<EyeOutlined />} size="small" onClick={() => navigate(`/redirects/${record._id}`)}>
             View
           </Button>
           {record.status === 'pending' && (
@@ -192,7 +192,7 @@ const ProjectApproval = () => {
 
   return (
     <div style={{ padding: 24 }}>
-      <Card title="Project Approval" loading={loading}>
+      <Card title="Redirect Approval" loading={loading}>
         <Space direction="vertical" size="large" style={{ width: '100%' }}>
           {/* 筛选和搜索 */}
           <Space size="large" wrap>
@@ -207,7 +207,7 @@ const ProjectApproval = () => {
               <Option value="rejected">Rejected</Option>
             </Select>
             <Search
-              placeholder="Search projects..."
+              placeholder="Search redirects..."
               allowClear
               enterButton="Search"
               size="middle"
@@ -219,7 +219,7 @@ const ProjectApproval = () => {
           {/* 项目列表 */}
           <Table
             columns={columns}
-            dataSource={projects}
+            dataSource={redirects}
             rowKey="_id"
             pagination={{
               current: filters.page,
@@ -227,9 +227,9 @@ const ProjectApproval = () => {
               onChange: (page, pageSize) => setFilters(prev => ({ ...prev, page, limit: pageSize })),
               showSizeChanger: true,
               pageSizeOptions: ['100'],
-              total: totalProjects,
+              total: totalRedirects,
             }}
-            locale={{ emptyText: 'No projects found' }}
+            locale={{ emptyText: 'No redirects found' }}
           />
         </Space>
       </Card>
@@ -237,4 +237,4 @@ const ProjectApproval = () => {
   );
 };
 
-export default ProjectApproval;
+export default RedirectApproval;

@@ -5,11 +5,11 @@ import { ConfigProvider, theme, Spin } from 'antd';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
 import Dashboard from './pages/Dashboard';
-import ProjectList from './pages/ProjectList';
-import ProjectForm from './pages/ProjectForm';
-import ProjectDetail from './pages/ProjectDetail';
+import RedirectList from './pages/RedirectList';
+import RedirectForm from './pages/RedirectForm';
+import RedirectDetail from './pages/RedirectDetail';
 import AdminDashboard from './pages/AdminDashboard';
-import ProjectApproval from './pages/ProjectApproval';
+import RedirectApproval from './pages/RedirectApproval';
 import ProtectedRoute, { AdminRoute } from './components/ProtectedRoute';
 import { msalInstance } from './config/authConfig';
 import './index.css';
@@ -72,13 +72,13 @@ function App() {
                 <Layout>
                   <Routes>
                     <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-                    <Route path="/projects" element={<ProtectedRoute><ProjectList /></ProtectedRoute>} />
-                    <Route path="/projects/new" element={<ProtectedRoute><ProjectForm /></ProtectedRoute>} />
-                    <Route path="/projects/edit/:id" element={<ProtectedRoute><ProjectForm /></ProtectedRoute>} />
-                    <Route path="/projects/:id" element={<ProtectedRoute><ProjectDetail /></ProtectedRoute>} />
+                    <Route path="/redirects" element={<ProtectedRoute><RedirectList /></ProtectedRoute>} />
+                    <Route path="/redirects/new" element={<ProtectedRoute><RedirectForm /></ProtectedRoute>} />
+                    <Route path="/redirects/edit/:id" element={<ProtectedRoute><RedirectForm /></ProtectedRoute>} />
+                    <Route path="/redirects/:id" element={<ProtectedRoute><RedirectDetail /></ProtectedRoute>} />
                     <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
-                    <Route path="/admin/approval" element={<AdminRoute><ProjectApproval /></AdminRoute>} />
-                    <Route path="/" element={<Navigate to="/projects" replace />} />
+                    <Route path="/admin/approval" element={<AdminRoute><RedirectApproval /></AdminRoute>} />
+                    <Route path="/" element={<Navigate to="/redirects" replace />} />
                   </Routes>
                 </Layout>
               </AppInitializer>

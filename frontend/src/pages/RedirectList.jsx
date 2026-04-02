@@ -5,82 +5,82 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { appConfig } from '../config/appConfig';
 
-const ProjectList = () => {
-  const [projects, setProjects] = useState([]);
+const RedirectList = () => {
+  const [redirects, setRedirects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
-  const [selectedProjectId, setSelectedProjectId] = useState(null);
+  const [selectedRedirectId, setSelectedRedirectId] = useState(null);
   const navigate = useNavigate();
   
   // 使用useRef确保API请求只执行一次
-  const fetchProjectsRef = useRef(false);
+  const fetchRedirectsRef = useRef(false);
 
   useEffect(() => {
-    if (!fetchProjectsRef.current) {
-      fetchProjects();
-      fetchProjectsRef.current = true;
+    if (!fetchRedirectsRef.current) {
+      fetchRedirects();
+      fetchRedirectsRef.current = true;
     }
   }, []);
 
-  // 获取项目列表
-  const fetchProjects = async () => {
+  // 获取Redirect列表
+  const fetchRedirects = async () => {
     try {
       setLoading(true);
-      const response = await api.getProjects();
+      const response = await api.getRedirects();
       
       // 添加更详细的日志信息
       console.log('API Response:', response);
-      console.log('Projects data type:', typeof response.data);
-      console.log('Projects data length:', response.data?.length);
+      console.log('Redirects data type:', typeof response.data);
+      console.log('Redirects data length:', response.data?.length);
       
       if (response.data?.length > 0) {
-        console.log('First project:', response.data[0]);
-        console.log('First project keys:', Object.keys(response.data[0]));
-        console.log('First project stats:', response.data[0].stats);
-        console.log('First project createdAt in stats:', response.data[0].stats?.createdAt);
-        console.log('First project createdAt directly:', response.data[0].createdAt);
+        console.log('First redirect:', response.data[0]);
+        console.log('First redirect keys:', Object.keys(response.data[0]));
+        console.log('First redirect stats:', response.data[0].stats);
+        console.log('First redirect createdAt in stats:', response.data[0].stats?.createdAt);
+        console.log('First redirect createdAt directly:', response.data[0].createdAt);
       }
       
-      setProjects(response.data);
+      setRedirects(response.data);
     } catch (error) {
-      console.error('Failed to fetch projects:', error);
+      console.error('Failed to fetch redirects:', error);
       console.error('Error response:', error.response?.data);
-      message.error('Failed to fetch projects');
+      message.error('Failed to fetch redirects');
     } finally {
       setLoading(false);
     }
   };
 
-  // 处理删除项目
+  // 处理删除Redirect
   const handleDelete = async () => {
     try {
       setLoading(true);
       
-      // 添加日志查看selectedProjectId
-      console.log('Deleting project with ID:', selectedProjectId);
+      // 添加日志查看selectedRedirectId
+      console.log('Deleting redirect with ID:', selectedRedirectId);
       
-      // 确保selectedProjectId存在
-      if (!selectedProjectId) {
-        throw new Error('Project ID is undefined');
+      // 确保selectedRedirectId存在
+      if (!selectedRedirectId) {
+        throw new Error('Redirect ID is undefined');
       }
       
-      const response = await api.deleteProject(selectedProjectId);
+      const response = await api.deleteRedirect(selectedRedirectId);
       
       console.log('Delete response:', response);
-      message.success('Project deleted successfully');
+      message.success('Redirect deleted successfully');
       setDeleteModalVisible(false);
-      fetchProjects();
+      fetchRedirects();
     } catch (error) {
-      console.error('Failed to delete project:', error);
+      console.error('Failed to delete redirect:', error);
       console.error('Error response:', error.response?.data);
       
       // 显示更具体的错误信息
       if (error.response?.data?.message) {
-        message.error(`Failed to delete project: ${error.response.data.message}`);
+        message.error(`Failed to delete redirect: ${error.response.data.message}`);
       } else if (error.message) {
-        message.error(`Failed to delete project: ${error.message}`);
+        message.error(`Failed to delete redirect: ${error.message}`);
       } else {
-        message.error('Failed to delete project');
+        message.error('Failed to delete redirect');
       }
     } finally {
       setLoading(false);
@@ -89,16 +89,16 @@ const ProjectList = () => {
 
   // 打开删除确认弹窗
   const confirmDelete = (id) => {
-    console.log('Confirming delete for project ID:', id);
-    console.log('Project ID type:', typeof id);
-    setSelectedProjectId(id);
+    console.log('Confirming delete for redirect ID:', id);
+    console.log('Redirect ID type:', typeof id);
+    setSelectedRedirectId(id);
     setDeleteModalVisible(true);
   };
 
   // 关闭删除确认弹窗
   const cancelDelete = () => {
     setDeleteModalVisible(false);
-    setSelectedProjectId(null);
+    setSelectedRedirectId(null);
   };
 
   // 获取状态标签
@@ -121,7 +121,7 @@ const ProjectList = () => {
       title: 'Name',
       dataIndex: 'name',
       key: 'name',
-      render: (text, record) => <a href={`/projects/${record._id}`}>{text}</a>,
+      render: (text, record) => <a href={`/redirects/${record._id}`}>{text}</a>,
     },
     {
       title: 'Short URL',
@@ -177,10 +177,10 @@ const ProjectList = () => {
       key: 'actions',
       render: (_, record) => (
         <Space size="middle">
-          <Button type="primary" icon={<EyeOutlined />} size="small" onClick={() => navigate(`/projects/${record._id}`)}>
+          <Button type="primary" icon={<EyeOutlined />} size="small" onClick={() => navigate(`/redirects/${record._id}`)}>
             View
           </Button>
-          <Button type="default" icon={<EditOutlined />} size="small" onClick={() => navigate(`/projects/edit/${record._id}`)}>
+          <Button type="default" icon={<EditOutlined />} size="small" onClick={() => navigate(`/redirects/edit/${record._id}`)}>
             Edit
           </Button>
           <Button danger type="dashed" icon={<DeleteOutlined />} size="small" onClick={() => confirmDelete(record._id)}>
@@ -193,21 +193,21 @@ const ProjectList = () => {
 
   return (
     <div style={{ padding: 24 }}>
-      <Card title="My Projects" extra={
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/projects/new')}>
-          Create Project
+      <Card title="My Redirects" extra={
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/redirects/new')}>
+          Create Redirect
         </Button>
       } loading={loading}>
         <Table
           columns={columns}
-          dataSource={projects}
+          dataSource={redirects}
           rowKey="_id"
           pagination={{
             pageSize: 10,
             showSizeChanger: true,
             showQuickJumper: true,
           }}
-          locale={{ emptyText: 'No projects found' }}
+          locale={{ emptyText: 'No redirects found' }}
         />
       </Card>
 
@@ -222,10 +222,10 @@ const ProjectList = () => {
         cancelText="Cancel"
         confirmLoading={loading}
       >
-        <p>Are you sure you want to delete this project? This action cannot be undone.</p>
+        <p>Are you sure you want to delete this redirect? This action cannot be undone.</p>
       </Modal>
     </div>
   );
 };
 
-export default ProjectList;
+export default RedirectList;

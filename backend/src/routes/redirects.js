@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
 const { authenticate } = require('../middleware/auth');
-const Project = require('../models/Project');
+const Redirect = require('../models/Redirect');
 const ApprovalRecord = require('../models/ApprovalRecord');
 
 
@@ -36,15 +36,15 @@ const validateTargetUrl = (url) => {
 };
 
 /**
- * 辅助函数：检查用户是否是项目所有者
+ * 辅助函数：检查用户是否是Redirect所有者
  */
-const isProjectOwner = (project, azureId) => {
-  return project.owners.some(o => o.azureId === azureId);
+const isRedirectOwner = (redirect, azureId) => {
+  return redirect.owners.some(o => o.azureId === azureId);
 };
 
 
 /**
- * 创建项目
+ * 创建Redirect
  */
 router.post('/', authenticate, async (req, res) => {
   try {
@@ -52,7 +52,7 @@ router.post('/', authenticate, async (req, res) => {
     
     // 验证至少有一个所有者
     if (!validateOwnerCount(owners)) {
-      return res.status(400).json({ message: 'Project must have at least one owner' });
+      return res.status(400).json({ message: 'Redirect must have at least one owner' });
     }
     
     // 验证所有者对象格式
@@ -66,13 +66,13 @@ router.post('/', authenticate, async (req, res) => {
     }
     
     // 检查shortName是否已经存在
-    const existingProject = await Project.findOne({ shortName });
-    if (existingProject) {
+    const existingRedirect = await Redirect.findOne({ shortName });
+    if (existingRedirect) {
       return res.status(400).json({ message: 'Short name already exists' });
     }
     
-    // 创建新项目（owners 已包含完整用户信息）
-    const project = new Project({
+    // 创建新Redirect（owners 已包含完整用户信息）
+    const redirect = new Redirect({
       name,
       description,
       owners,
@@ -81,67 +81,67 @@ router.post('/', authenticate, async (req, res) => {
       status: 'pending'
     });
     
-    await project.save();
+    await redirect.save();
     
     // 创建审批记录
     await ApprovalRecord.create({
-      project: project._id,
+      project: redirect._id,
       action: 'create',
       operator: req.user.azureId,
       previousStatus: null,
       newStatus: 'pending',
-      comments: 'Project created'
+      comments: 'Redirect created'
     });
     
-    res.status(201).json(project.toObject());
+    res.status(201).json(redirect.toObject());
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
 
 /**
- * 获取当前用户作为所有者的所有项目
+ * 获取当前用户作为所有者的所有Redirect
  */
 router.get('/', authenticate, async (req, res) => {
   try {
-    const projects = await Project.find({ 'owners.azureId': req.user.azureId })
+    const redirects = await Redirect.find({ 'owners.azureId': req.user.azureId })
       .sort({ 'stats.updatedAt': -1 });
     
-    res.json(projects);
+    res.json(redirects);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
 
 /**
- * 获取单个项目详情
- * @param {string} req.params.id - 项目ID
+ * 获取单个Redirect详情
+ * @param {string} req.params.id - RedirectID
  */
 router.get('/:id', authenticate, async (req, res) => {
   try {
-    const project = await Project.findById(req.params.id);
+    const redirect = await Redirect.findById(req.params.id);
     
-    if (!project) {
-      return res.status(404).json({ message: 'Project not found' });
+    if (!redirect) {
+      return res.status(404).json({ message: 'Redirect not found' });
     }
     
     // 验证用户是否有权限查看（必须是所有者或管理员）
-    const isOwner = isProjectOwner(project, req.user.azureId);
+    const isOwner = isRedirectOwner(redirect, req.user.azureId);
     const isAdmin = req.user.role === 'admin';
     
     if (!isOwner && !isAdmin) {
-      return res.status(403).json({ message: 'Forbidden: You are not authorized to view this project' });
+      return res.status(403).json({ message: 'Forbidden: You are not authorized to view this redirect' });
     }
     
-    res.json(project.toObject());
+    res.json(redirect.toObject());
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
 
 /**
- * 更新项目
- * @param {string} req.params.id - 项目ID
+ * 更新Redirect
+ * @param {string} req.params.id - RedirectID
  */
 router.put('/:id', authenticate, async (req, res) => {
   try {
@@ -149,7 +149,7 @@ router.put('/:id', authenticate, async (req, res) => {
     
     // 验证至少有一个所有者
     if (!validateOwnerCount(owners)) {
-      return res.status(400).json({ message: 'Project must have at least one owner' });
+      return res.status(400).json({ message: 'Redirect must have at least one owner' });
     }
     
     // 验证所有者对象格式
@@ -162,59 +162,59 @@ router.put('/:id', authenticate, async (req, res) => {
       return res.status(400).json({ message: 'Target URL must be a valid URL (e.g. https://... or weixin://...)' });
     }
     
-    // 查找项目
-    const project = await Project.findById(req.params.id);
+    // 查找Redirect
+    const redirect = await Redirect.findById(req.params.id);
     
-    if (!project) {
-      return res.status(404).json({ message: 'Project not found' });
+    if (!redirect) {
+      return res.status(404).json({ message: 'Redirect not found' });
     }
     
-    // 检查shortName是否已经被其他项目使用
-    if (shortName !== project.shortName) {
-      const existingProject = await Project.findOne({ shortName });
-      if (existingProject) {
+    // 检查shortName是否已经被其他Redirect使用
+    if (shortName !== redirect.shortName) {
+      const existingRedirect = await Redirect.findOne({ shortName });
+      if (existingRedirect) {
         return res.status(400).json({ message: 'Short name already exists' });
       }
     }
     
     // 验证用户是否有权限更新（必须是所有者）
-    if (!isProjectOwner(project, req.user.azureId)) {
-      return res.status(403).json({ message: 'Forbidden: You are not an owner of this project' });
+    if (!isRedirectOwner(redirect, req.user.azureId)) {
+      return res.status(403).json({ message: 'Forbidden: You are not an owner of this redirect' });
     }
     
     // 保存旧状态
-    const previousStatus = project.status;
+    const previousStatus = redirect.status;
     
-    // 更新项目（owners 已包含完整用户信息）
-    project.name = name;
-    project.description = description;
-    project.owners = owners;
-    project.shortName = shortName;
-    project.targetUrl = targetUrl;
-    project.status = 'pending';
-    project.stats.updatedAt = Date.now();
+    // 更新Redirect（owners 已包含完整用户信息）
+    redirect.name = name;
+    redirect.description = description;
+    redirect.owners = owners;
+    redirect.shortName = shortName;
+    redirect.targetUrl = targetUrl;
+    redirect.status = 'pending';
+    redirect.stats.updatedAt = Date.now();
     
-    await project.save();
+    await redirect.save();
     
     // 创建审批记录
     await ApprovalRecord.create({
-      project: project._id,
+      project: redirect._id,
       action: 'update',
       operator: req.user.azureId,
       previousStatus,
       newStatus: 'pending',
-      comments: 'Project updated'
+      comments: 'Redirect updated'
     });
     
-    res.json(project.toObject());
+    res.json(redirect.toObject());
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
 
 /**
- * 删除项目
- * @param {string} req.params.id - 项目ID
+ * 删除Redirect
+ * @param {string} req.params.id - RedirectID
  */
 router.delete('/:id', authenticate, async (req, res) => {
   try {
@@ -222,29 +222,29 @@ router.delete('/:id', authenticate, async (req, res) => {
     
     // 确保ID是有效的ObjectId
     if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({ message: 'Invalid project ID' });
+      return res.status(400).json({ message: 'Invalid redirect ID' });
     }
     
-    // 查找项目
-    const project = await Project.findById(id);
+    // 查找Redirect
+    const redirect = await Redirect.findById(id);
     
-    if (!project) {
-      return res.status(404).json({ message: 'Project not found' });
+    if (!redirect) {
+      return res.status(404).json({ message: 'Redirect not found' });
     }
     
     // 验证用户是否有权限删除（必须是所有者或管理员）
-    const isOwner = isProjectOwner(project, req.user.azureId);
+    const isOwner = isRedirectOwner(redirect, req.user.azureId);
     const isAdmin = req.user.role === 'admin';
     
     if (!isOwner && !isAdmin) {
-      return res.status(403).json({ message: 'Forbidden: You are not authorized to delete this project' });
+      return res.status(403).json({ message: 'Forbidden: You are not authorized to delete this redirect' });
     }
     
-    // 删除项目
-    const deleteResult = await Project.deleteOne({ _id: id });
+    // 删除Redirect
+    const deleteResult = await Redirect.deleteOne({ _id: id });
     
     if (deleteResult.deletedCount === 0) {
-      return res.status(500).json({ message: 'Failed to delete project' });
+      return res.status(500).json({ message: 'Failed to delete redirect' });
     }
     
     // 创建审批记录
@@ -252,12 +252,12 @@ router.delete('/:id', authenticate, async (req, res) => {
       project: id,
       action: 'delete',
       operator: req.user.azureId,
-      previousStatus: project.status,
+      previousStatus: redirect.status,
       newStatus: null,
-      comments: 'Project deleted'
+      comments: 'Redirect deleted'
     });
     
-    res.json({ message: 'Project deleted successfully' });
+    res.json({ message: 'Redirect deleted successfully' });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }

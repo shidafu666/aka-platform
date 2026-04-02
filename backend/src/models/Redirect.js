@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const projectSchema = new mongoose.Schema({
+const redirectSchema = new mongoose.Schema({
   // 项目基本信息
   name: {
     type: String,
@@ -79,8 +79,8 @@ const projectSchema = new mongoose.Schema({
 });
 
 // 索引优化
-projectSchema.index({ shortName: 1 });
-projectSchema.index({ 'owners.azureId': 1 });
-projectSchema.index({ status: 1 });
+redirectSchema.index({ shortName: 1 });
+redirectSchema.index({ 'owners.azureId': 1 });
+redirectSchema.index({ status: 1 });
 
-module.exports = mongoose.model('Project', projectSchema);
+module.exports = mongoose.model('Redirect', redirectSchema);

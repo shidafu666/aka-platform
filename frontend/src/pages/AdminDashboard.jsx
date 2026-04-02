@@ -5,9 +5,9 @@ import { api } from '../services/api';
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState({
-    totalProjects: 0,
-    pendingProjects: 0,
-    approvedProjects: 0,
+    totalRedirects: 0,
+    pendingRedirects: 0,
+    approvedRedirects: 0,
     totalClicks: 0,
   });
   const [trends, setTrends] = useState({
@@ -34,19 +34,19 @@ const AdminDashboard = () => {
 
       // 并行获取所有统计数据
       const [
-        projectCreationResponse,
+        redirectCreationResponse,
         clickTrendsResponse,
         topShortLinksResponse,
         topUsersResponse,
       ] = await Promise.all([
-        api.getProjectTrends(30), // 获取30天的项目创建趋势
+        api.getRedirectTrends(30), // 获取30天的Redirect创建趋势
         api.getClickTrends(30), // 获取30天的点击趋势
         api.getTopShortUrls(30), // 获取30天内最受欢迎的短链接
-        api.getTopUsers(30), // 获取30天内创建项目最多的用户
+        api.getTopUsers(30), // 获取30天内创建Redirect最多的用户
       ]);
 
-      // 处理项目创建趋势数据 - 将_id字段重命名为date
-      const projectCreationData = projectCreationResponse.data.map(item => ({
+      // 处理Redirect创建趋势数据 - 将_id字段重命名为date
+      const redirectCreationData = redirectCreationResponse.data.map(item => ({
         date: item._id,
         count: item.count
       }));
@@ -58,27 +58,27 @@ const AdminDashboard = () => {
       }));
       
       // 计算总统计数据
-      const totalProjects = projectCreationData.reduce((sum, item) => sum + item.count, 0);
+      const totalRedirects = redirectCreationData.reduce((sum, item) => sum + item.count, 0);
       
-      // 这里需要额外获取待审批和已审批项目的数量
-      const allProjectsResponse = await api.getAllProjects({
+      // 这里需要额外获取待审批和已审批Redirect的数量
+      const allRedirectsResponse = await api.getAllRedirects({
         page: 1,
-        limit: 100, // 增加限制，确保能获取到所有项目
+        limit: 100, // 增加限制，确保能获取到所有Redirect
         status: 'all'
       });
-      const pendingProjects = allProjectsResponse.data.projects.filter(p => p.status === 'pending').length;
-      const approvedProjects = allProjectsResponse.data.projects.filter(p => p.status === 'approved').length;
+      const pendingRedirects = allRedirectsResponse.data.projects.filter(p => p.status === 'pending').length;
+      const approvedRedirects = allRedirectsResponse.data.projects.filter(p => p.status === 'approved').length;
       const totalClicks = clickTrendsData.reduce((sum, item) => sum + item.count, 0);
 
       setStats({
-        totalProjects,
-        pendingProjects,
-        approvedProjects,
+        totalRedirects,
+        pendingRedirects,
+        approvedRedirects,
         totalClicks,
       });
 
       setTrends({
-        projectCreation: projectCreationData,
+        projectCreation: redirectCreationData,
         clickTrends: clickTrendsData,
       });
 
@@ -125,16 +125,16 @@ const AdminDashboard = () => {
         <Col span={6}>
           <Card hoverable>
             <Statistic
-              title="Total Projects"
-              value={stats.totalProjects}
+              title="Total Redirects"
+              value={stats.totalRedirects}
             />
           </Card>
         </Col>
         <Col span={6}>
           <Card hoverable>
             <Statistic
-              title="Pending Projects"
-              value={stats.pendingProjects}
+              title="Pending Redirects"
+              value={stats.pendingRedirects}
               valueStyle={{ color: '#faad14' }}
             />
           </Card>
@@ -142,8 +142,8 @@ const AdminDashboard = () => {
         <Col span={6}>
           <Card hoverable>
             <Statistic
-              title="Approved Projects"
-              value={stats.approvedProjects}
+              title="Approved Redirects"
+              value={stats.approvedRedirects}
               valueStyle={{ color: '#52c41a' }}
             />
           </Card>
@@ -161,7 +161,7 @@ const AdminDashboard = () => {
       {/* 趋势图表 */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col span={12}>
-          <Card title="Project Creation Trend" loading={loading}>
+          <Card title="Redirect Creation Trend" loading={loading}>
             <div style={{ height: 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={trends.projectCreation}>
@@ -222,7 +222,7 @@ const AdminDashboard = () => {
           </Card>
         </Col>
         <Col span={12}>
-          <Card title="Top Users (Project Creation)" loading={loading}>
+          <Card title="Top Users (Redirect Creation)" loading={loading}>
             <div style={{ height: 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topUsers}>

@@ -46,8 +46,8 @@ const QR_DEFAULT_CONFIG = {
   includeMargin: true,
 };
 
-const ProjectDetail = () => {
-  const [project, setProject] = useState(null);
+const RedirectDetail = () => {
+  const [redirect, setRedirect] = useState(null);
   const [loading, setLoading] = useState(true);
   const [qrModalVisible, setQrModalVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -56,31 +56,31 @@ const ProjectDetail = () => {
   const navigate = useNavigate();
   const qrRef = useRef(null);
   // 使用useRef确保API请求只执行一次
-  const fetchProjectRef = useRef({});
+  const fetchRedirectRef = useRef({});
 
-  // 获取项目详情
+  // 获取Redirect详情
   useEffect(() => {
-    if (id && fetchProjectRef.current[id] !== true) {
-      fetchProjectRef.current[id] = true;
-      fetchProjectDetail();
+    if (id && fetchRedirectRef.current[id] !== true) {
+      fetchRedirectRef.current[id] = true;
+      fetchRedirectDetail();
     }
   }, [id]);
 
   /**
-   * 获取项目详情数据
+   * 获取Redirect详情数据
    */
-  const fetchProjectDetail = async () => {
+  const fetchRedirectDetail = async () => {
     try {
       setLoading(true);
-      const response = await api.getProjectById(id);
+      const response = await api.getRedirectById(id);
       console.log('API Response:', response);
-      console.log('Project Data:', response.data);
-      console.log('Project Owners:', response.data.owners);
-      setProject(response.data);
+      console.log('Redirect Data:', response.data);
+      console.log('Redirect Owners:', response.data.owners);
+      setRedirect(response.data);
     } catch (error) {
-      console.error('Failed to fetch project details:', error);
-      message.error('Failed to load project details');
-      navigate('/projects');
+      console.error('Failed to fetch redirect details:', error);
+      message.error('Failed to load redirect details');
+      navigate('/redirects');
     } finally {
       setLoading(false);
     }
@@ -90,12 +90,12 @@ const ProjectDetail = () => {
    * 下载二维码
    */
   const downloadQRCode = () => {
-    if (!qrRef.current || !project) return;
+    if (!qrRef.current || !redirect) return;
 
     const canvas = qrRef.current.querySelector('canvas');
     if (canvas) {
       const link = document.createElement('a');
-      link.download = `${project.shortName}-qrcode-${qrSize}x${qrSize}.png`;
+      link.download = `${redirect.shortName}-qrcode-${qrSize}x${qrSize}.png`;
       link.href = canvas.toDataURL('image/png');
       link.click();
       message.success('QR Code downloaded successfully');
@@ -106,9 +106,9 @@ const ProjectDetail = () => {
    * 复制短链接到剪贴板
    */
   const copyShortLink = () => {
-    if (!project) return;
+    if (!redirect) return;
 
-    const shortLink = `${appConfig.shortUrlDomain}/${project.shortName}`;
+    const shortLink = `${appConfig.shortUrlDomain}/${redirect.shortName}`;
     navigator.clipboard.writeText(shortLink)
       .then(() => message.success('Short link copied to clipboard'))
       .catch(() => message.error('Failed to copy link'));
@@ -129,67 +129,67 @@ const ProjectDetail = () => {
   };
 
   /**
-   * 删除项目
+   * 删除Redirect
    */
-  const deleteProject = async () => {
+  const deleteRedirect = async () => {
     try {
       setLoading(true);
-      await api.deleteProject(id);
-      message.success('Project deleted successfully');
+      await api.deleteRedirect(id);
+      message.success('Redirect deleted successfully');
       setDeleteModalVisible(false);
-      navigate('/projects');
+      navigate('/redirects');
     } catch (error) {
-      console.error('Failed to delete project:', error);
-      message.error('Failed to delete project');
+      console.error('Failed to delete redirect:', error);
+      message.error('Failed to delete redirect');
     } finally {
       setLoading(false);
     }
   };
 
   // 加载中状态不渲染内容
-  if (loading || !project) return null;
+  if (loading || !redirect) return null;
 
   // 短链接URL
-  const shortUrl = `${appConfig.shortUrlDomain}/${project.shortName}`;
+  const shortUrl = `${appConfig.shortUrlDomain}/${redirect.shortName}`;
 
   return (
     <div style={styles.container}>
-      <Card title="Project Details" loading={loading}>
+      <Card title="Redirect Details" loading={loading}>
         <Space direction="vertical" size="large" style={styles.spaceFullWidth}>
           {/* 基本信息 */}
           <Descriptions variant="bordered" column={2}>
-            <Descriptions.Item label="Name" span={2}>{project.name}</Descriptions.Item>
+            <Descriptions.Item label="Name" span={2}>{redirect.name}</Descriptions.Item>
             <Descriptions.Item label="Short URL">
               <a href={shortUrl} target="_blank" rel="noopener noreferrer">
-                {project.shortName}
+                {redirect.shortName}
               </a>
             </Descriptions.Item>
             <Descriptions.Item label="Target URL">
-              <a href={project.targetUrl} target="_blank" rel="noopener noreferrer">
-                {project.targetUrl}
+              <a href={redirect.targetUrl} target="_blank" rel="noopener noreferrer">
+                {redirect.targetUrl}
               </a>
             </Descriptions.Item>
-            <Descriptions.Item label="Status" span={2}>{getStatusTag(project.status)}</Descriptions.Item>
+            <Descriptions.Item label="Status" span={2}>{getStatusTag(redirect.status)}</Descriptions.Item>
             <Descriptions.Item label="Created At">
-              {new Date(project.createdAt).toLocaleString()}
+              {new Date(redirect.createdAt).toLocaleString()}
             </Descriptions.Item>
             <Descriptions.Item label="Updated At">
-              {new Date(project.updatedAt).toLocaleString()}
+              {new Date(redirect.updatedAt).toLocaleString()}
             </Descriptions.Item>
-            <Descriptions.Item label="Click Count" span={2}>{project.stats?.clickCount || 0}</Descriptions.Item>
+            <Descriptions.Item label="Click Count" span={2}>{redirect.stats?.clickCount || 0}</Descriptions.Item>
             <Descriptions.Item label="Description" span={2}>
-              {project.description || 'No description provided'}
+              {redirect.description || 'No description provided'}
             </Descriptions.Item>
           </Descriptions>
 
           <Divider />
 
-          {/* 项目所有者 */}
+          {/* Redirect所有者 */}
           <div>
-            <h3>Project Owners</h3>
+            <h3>Redirect Owners</h3>
             <Space wrap style={styles.projectOwners}>
-              {Array.isArray(project.owners) && project.owners.length > 0 ? (
-                project.owners.map((owner, index) => (
+              {Array.isArray(redirect.owners) && redirect.owners.length > 0 ? (
+                redirect.owners.map((owner, index) => (
                   <Tag key={index} color="blue">
                     {owner?.displayName || 'Unknown'} ({owner?.email || 'unknown@example.com'})
                   </Tag>
@@ -204,8 +204,8 @@ const ProjectDetail = () => {
 
           {/* 操作按钮 */}
           <Space size="large">
-            <Button type="primary" icon={<EditOutlined />} onClick={() => navigate(`/projects/edit/${project._id}`)}>
-              Edit Project
+            <Button type="primary" icon={<EditOutlined />} onClick={() => navigate(`/redirects/edit/${redirect._id}`)}>
+              Edit Redirect
             </Button>
             <Button type="default" icon={<QrcodeOutlined />} onClick={() => setQrModalVisible(true)}>
               Generate QR Code
@@ -214,7 +214,7 @@ const ProjectDetail = () => {
               Copy Short Link
             </Button>
             <Button danger icon={<DeleteOutlined />} onClick={showDeleteConfirm}>
-              Delete Project
+              Delete Redirect
             </Button>
           </Space>
         </Space>
@@ -260,23 +260,23 @@ const ProjectDetail = () => {
 
       {/* 删除确认模态框 */}
       <Modal
-        title="Delete Project"
+        title="Delete Redirect"
         open={deleteModalVisible}
         onCancel={() => setDeleteModalVisible(false)}
         footer={[
           <Button key="cancel" onClick={() => setDeleteModalVisible(false)}>
             Cancel
           </Button>,
-          <Button key="delete" type="primary" danger onClick={deleteProject}>
+          <Button key="delete" type="primary" danger onClick={deleteRedirect}>
             Delete
           </Button>
         ]}
         width={400}
       >
-        <p>Are you sure you want to delete this project? This action cannot be undone.</p>
+        <p>Are you sure you want to delete this redirect? This action cannot be undone.</p>
       </Modal>
     </div>
   );
 };
 
-export default ProjectDetail;
+export default RedirectDetail;

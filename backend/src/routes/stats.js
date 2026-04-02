@@ -1,19 +1,19 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate, authorize } = require('../middleware/auth');
-const Project = require('../models/Project');
+const Redirect = require('../models/Redirect');
 const AccessLog = require('../models/AccessLog');
 
-// 获取项目创建趋势
-router.get('/trends/projects', authenticate, authorize(['admin']), async (req, res) => {
+// 获取Redirect创建趋势
+router.get('/trends/redirects', authenticate, authorize(['admin']), async (req, res) => {
   try {
     const { days = 30 } = req.query;
     const endDate = new Date();
     const startDate = new Date();
     startDate.setDate(endDate.getDate() - parseInt(days));
     
-    // 按天分组统计项目创建数量
-    const trends = await Project.aggregate([
+    // 按天分组统计Redirect创建数量
+    const trends = await Redirect.aggregate([
       {
         $match: {
           'stats.createdAt': {
@@ -142,8 +142,8 @@ router.get('/top/users', authenticate, authorize(['admin']), async (req, res) =>
     const startDate = new Date();
     startDate.setDate(endDate.getDate() - parseInt(days));
     
-    // 统计用户创建的项目数量
-    const topUsers = await Project.aggregate([
+    // 统计用户创建的Redirect数量
+    const topUsers = await Redirect.aggregate([
       {
         $match: {
           'stats.createdAt': {

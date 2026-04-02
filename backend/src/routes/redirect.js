@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const Project = require('../models/Project');
+const Redirect = require('../models/Redirect');
 const AccessLog = require('../models/AccessLog');
 const fs = require('fs');
 const path = require('path');
@@ -48,34 +48,34 @@ router.get('/*', async (req, res) => {
       return;
     }
     
-    // 查找项目
-    const project = await Project.findOne({ shortName });
+    // 查找Redirect
+    const redirect = await Redirect.findOne({ shortName });
     
-    if (!project) {
+    if (!redirect) {
       send404Page(res);
       return;
     }
     
-    // 检查项目是否已生效
-    if (project.status !== 'approved') {
+    // 检查Redirect是否已生效
+    if (redirect.status !== 'approved') {
       send404Page(res);
       return;
     }
     
     // 增加点击计数
-    project.stats.clickCount += 1;
-    await project.save();
+    redirect.stats.clickCount += 1;
+    await redirect.save();
     
     // 创建访问日志
     await AccessLog.create({
-      project: project._id,
+      project: redirect._id,
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
       referrer: req.headers['referer'] || req.headers['referrer']
     });
     
     // 合并短链上的 query 参数到目标 URL，然后重定向
-    const redirectUrl = buildRedirectUrl(project.targetUrl, req.query);
+    const redirectUrl = buildRedirectUrl(redirect.targetUrl, req.query);
     res.redirect(redirectUrl);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

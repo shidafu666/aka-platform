@@ -150,9 +150,9 @@ const LayoutComponent = ({ children }) => {
   const getMenuItems = () => {
     const items = [
       {
-        key: 'projects',
+        key: 'redirects',
         icon: <CopyOutlined />,
-        label: <Link to="/projects">My Projects</Link>,
+        label: <Link to="/redirects">My Redirects</Link>,
       },
       {
         key: 'dashboard',
@@ -174,9 +174,9 @@ const LayoutComponent = ({ children }) => {
             label: <Link to="/admin/dashboard">Admin Dashboard</Link>,
           },
           {
-            key: 'project-approval',
+            key: 'redirect-approval',
             icon: <CopyOutlined />,
-            label: <Link to="/admin/approval">Project Approval</Link>,
+            label: <Link to="/admin/approval">Redirect Approval</Link>,
           },
         ],
       });

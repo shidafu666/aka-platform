@@ -11,10 +11,10 @@ const LoginPage = () => {
   const { instance, accounts } = useMsal();
   const navigate = useNavigate();
 
-  // 检查是否已认证，如果是则直接重定向到projects页面
+  // 检查是否已认证，如果是则直接重定向到redirects页面
   useEffect(() => {
     if (accounts.length > 0) {
-      navigate('/projects', { replace: true });
+      navigate('/redirects', { replace: true });
     }
   }, [accounts, navigate]);
 
@@ -23,8 +23,8 @@ const LoginPage = () => {
     instance.loginPopup(loginRequest)
       .then((response) => {
         console.log('Login successful:', response);
-        // 登录成功后主动重定向到projects页面
-        navigate('/projects', { replace: true });
+        // 登录成功后主动重定向到redirects页面
+        navigate('/redirects', { replace: true });
       })
       .catch((error) => {
         console.error('Login failed:', error);

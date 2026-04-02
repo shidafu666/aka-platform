@@ -12,7 +12,7 @@ const ENABLE_OWNER_SEARCH = appConfig.enableOwnerSearch;
 const { Option } = Select;
 const { TextArea } = Input;
 
-const ProjectForm = () => {
+const RedirectForm = () => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [userSearchLoading, setUserSearchLoading] = useState(false);
@@ -22,14 +22,14 @@ const ProjectForm = () => {
   const navigate = useNavigate();
   const { instance, accounts } = useMsal();
   // 使用useRef确保API请求只执行一次
-  const fetchProjectRef = useRef({});
+  const fetchRedirectRef = useRef({});
 
-  // 如果有ID，获取项目详情进行编辑
+  // 如果有ID，获取Redirect详情进行编辑
   useEffect(() => {
-    if (id && fetchProjectRef.current[id] !== true) {
-      fetchProjectRef.current[id] = true;
+    if (id && fetchRedirectRef.current[id] !== true) {
+      fetchRedirectRef.current[id] = true;
       setIsEditing(true);
-      fetchProjectDetail();
+      fetchRedirectDetail();
     }
   }, [id]);
 
@@ -49,23 +49,23 @@ const ProjectForm = () => {
     }
   }, [accounts]);
 
-  // 获取项目详情
-  const fetchProjectDetail = async () => {
+  // 获取Redirect详情
+  const fetchRedirectDetail = async () => {
     try {
       setLoading(true);
-      const response = await api.getProjectById(id);
-      const project = response.data;
+      const response = await api.getRedirectById(id);
+      const redirect = response.data;
       
       // 添加调试日志
       console.log('API Response:', response);
-      console.log('Project Data:', project);
-      console.log('Project Short Name:', project.shortName);
+      console.log('Redirect Data:', redirect);
+      console.log('Redirect Short Name:', redirect.shortName);
       
       // 将已选择的所有者信息添加到users状态中，以便Select组件能够正确显示
-      if (project.owners && project.owners.length > 0) {
+      if (redirect.owners && redirect.owners.length > 0) {
         // 创建一个临时对象存储用户信息，避免重复
         const userMap = new Map();
-        project.owners.forEach(owner => {
+        redirect.owners.forEach(owner => {
           userMap.set(owner.azureId, owner);
         });
         
@@ -75,9 +75,9 @@ const ProjectForm = () => {
       
       // 单独设置shortName字段，确保它能正确显示
       form.setFieldsValue({
-        ...project,
-        owners: project.owners.map(owner => owner.azureId), // 使用azureId作为值
-        shortName: project.shortName, // 明确设置shortName字段
+        ...redirect,
+        owners: redirect.owners.map(owner => owner.azureId), // 使用azureId作为值
+        shortName: redirect.shortName, // 明确设置shortName字段
       });
       
       // 检查表单字段是否正确设置
@@ -85,9 +85,9 @@ const ProjectForm = () => {
       console.log('Form Values After Setting:', formValues);
       console.log('Form Short Name:', formValues.shortName);
     } catch (error) {
-      console.error('Failed to fetch project:', error);
-      message.error('Failed to load project details');
-      navigate('/projects');
+      console.error('Failed to fetch redirect:', error);
+      message.error('Failed to load redirect details');
+      navigate('/redirects');
     } finally {
       setLoading(false);
     }
@@ -122,30 +122,30 @@ const ProjectForm = () => {
           : { azureId, displayName: 'Unknown User', email: `${azureId}@unknown.com` };
       });
 
-      const projectData = {
+      const redirectData = {
         ...values,
         owners: ownerObjects,
         targetUrl: values.targetUrl.trim(),
       };
 
-      console.log('Submitting project data:', projectData);
+      console.log('Submitting redirect data:', redirectData);
 
       if (isEditing) {
-        // 更新项目
-        await api.updateProject(id, projectData);
-        message.success('Project updated successfully');
+        // 更新Redirect
+        await api.updateRedirect(id, redirectData);
+        message.success('Redirect updated successfully');
       } else {
-        // 创建项目
-        await api.createProject(projectData);
-        message.success('Project created successfully');
+        // 创建Redirect
+        await api.createRedirect(redirectData);
+        message.success('Redirect created successfully');
       }
 
-      navigate('/projects');
+      navigate('/redirects');
     } catch (error) {
-      console.error('Failed to submit project:', error);
+      console.error('Failed to submit redirect:', error);
       console.error('Error response:', error.response);
       console.error('Error response data:', error.response?.data);
-      message.error('Failed to save project: ' + (error.response?.data?.message || error.message));
+      message.error('Failed to save redirect: ' + (error.response?.data?.message || error.message));
     } finally {
       setLoading(false);
     }
@@ -154,7 +154,7 @@ const ProjectForm = () => {
   return (
     <div style={{ padding: 24 }}>
       <Card 
-        title={isEditing ? 'Edit Project' : 'Create New Project'} 
+        title={isEditing ? 'Edit Redirect' : 'Create New Redirect'} 
         loading={loading}
       >
         <Form
@@ -171,13 +171,13 @@ const ProjectForm = () => {
         >
           <Form.Item
             name="name"
-            label="Project Name"
+            label="Redirect Name"
             rules={[
-              { required: true, message: 'Please input project name' },
-              { max: 100, message: 'Project name should be less than 100 characters' },
+              { required: true, message: 'Please input redirect name' },
+              { max: 100, message: 'Redirect name should be less than 100 characters' },
             ]}
           >
-            <Input placeholder="Enter project name" />
+            <Input placeholder="Enter redirect name" />
           </Form.Item>
 
           <Form.Item
@@ -192,7 +192,7 @@ const ProjectForm = () => {
 
           <Form.Item
             name="owners"
-            label="Project Owners"
+            label="Redirect Owners"
             rules={[
               { required: true, message: 'Please select at least one owner' },
               { type: 'array', min: 1, message: 'At least one owner is required' },
@@ -201,7 +201,7 @@ const ProjectForm = () => {
             {ENABLE_OWNER_SEARCH ? (
               <Select
                 mode="multiple"
-                placeholder="Search and select project owners"
+                placeholder="Search and select redirect owners"
                 loading={userSearchLoading}
                 onSearch={searchUsers}
                 allowClear
@@ -266,9 +266,9 @@ const ProjectForm = () => {
           <Form.Item>
             <Space size="large">
               <Button type="primary" htmlType="submit" loading={loading}>
-                {isEditing ? 'Update Project' : 'Create Project'}
+                {isEditing ? 'Update Redirect' : 'Create Redirect'}
               </Button>
-              <Button type="default" onClick={() => navigate('/projects')}>
+              <Button type="default" onClick={() => navigate('/redirects')}>
                 Cancel
               </Button>
             </Space>
@@ -279,4 +279,4 @@ const ProjectForm = () => {
   );
 };
 
-export default ProjectForm;
+export default RedirectForm;

@@ -1,10 +1,10 @@
 const mongoose = require('mongoose');
 
 const approvalRecordSchema = new mongoose.Schema({
-  // 关联到项目
+  // 关联到Redirect
   project: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Project',
+    ref: 'Redirect',
     required: true
   },
   

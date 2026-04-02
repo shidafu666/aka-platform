@@ -57,7 +57,7 @@ app.use((req, res, next) => {
 
 // API Routes
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/projects', require('./routes/projects'));
+app.use('/api/redirects', require('./routes/redirects'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/stats', require('./routes/stats'));
 

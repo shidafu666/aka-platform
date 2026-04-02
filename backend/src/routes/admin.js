@@ -1,23 +1,23 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate, authorize } = require('../middleware/auth');
-const Project = require('../models/Project');
+const Redirect = require('../models/Redirect');
 const User = require('../models/User');
 const ApprovalRecord = require('../models/ApprovalRecord');
 const createCsvWriter = require('csv-writer').createObjectCsvWriter;
 const { pipeline } = require('stream');
 
 
-// 审批项目
+// 审批Redirect
 router.put('/approve/:id', authenticate, authorize(['admin']), async (req, res) => {
   try {
     const { status, comments } = req.body;
     
-    // 查找项目
-    const project = await Project.findById(req.params.id);
+    // 查找Redirect
+    const redirect = await Redirect.findById(req.params.id);
     
-    if (!project) {
-      return res.status(404).json({ message: 'Project not found' });
+    if (!redirect) {
+      return res.status(404).json({ message: 'Redirect not found' });
     }
     
     // 验证状态
@@ -26,11 +26,11 @@ router.put('/approve/:id', authenticate, authorize(['admin']), async (req, res) 
     }
     
     // 保存旧状态
-    const previousStatus = project.status;
+    const previousStatus = redirect.status;
     
-    // 更新项目状态（审批者信息从 req.user 获取）
-    project.status = status;
-    project.approvalInfo = {
+    // 更新Redirect状态（审批者信息从 req.user 获取）
+    redirect.status = status;
+    redirect.approvalInfo = {
       approver: {
         azureId: req.user.azureId,
         displayName: req.user.displayName,
@@ -40,11 +40,11 @@ router.put('/approve/:id', authenticate, authorize(['admin']), async (req, res) 
       comments
     };
     
-    await project.save();
+    await redirect.save();
     
     // 创建审批记录
     await ApprovalRecord.create({
-      project: project._id,
+      project: redirect._id,
       action: status === 'approved' ? 'approve' : 'reject',
       operator: req.user.azureId,
       previousStatus,
@@ -52,14 +52,14 @@ router.put('/approve/:id', authenticate, authorize(['admin']), async (req, res) 
       comments
     });
     
-    res.json(project);
+    res.json(redirect);
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
 
-// 查询所有项目（管理员）
-router.get('/projects', authenticate, authorize(['admin']), async (req, res) => {
+// 查询所有Redirect（管理员）
+router.get('/redirects', authenticate, authorize(['admin']), async (req, res) => {
   try {
     const { search, status, page = 1, limit = 10 } = req.query;
     const skip = (page - 1) * limit;
@@ -81,30 +81,30 @@ router.get('/projects', authenticate, authorize(['admin']), async (req, res) => 
     }
     
     // 执行查询（owners 和 approver 信息已存储在文档中，无需额外解析）
-    const projects = await Project.find(query)
+    const redirects = await Redirect.find(query)
       .sort({ 'stats.updatedAt': -1 })
       .skip(skip)
       .limit(parseInt(limit));
     
     // 获取总数
-    const total = await Project.countDocuments(query);
+    const total = await Redirect.countDocuments(query);
     
-    res.json({ projects, total, page: parseInt(page), limit: parseInt(limit) });
+    res.json({ projects: redirects, total, page: parseInt(page), limit: parseInt(limit) });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
   }
 });
 
-// 导出所有项目为CSV
+// 导出所有Redirect为CSV
 router.get('/export/csv', authenticate, authorize(['admin']), async (req, res) => {
   try {
-    // 获取所有项目（owners 和 approver 信息已存储在文档中）
-    const projects = await Project.find({});
+    // 获取所有Redirect（owners 和 approver 信息已存储在文档中）
+    const redirects = await Redirect.find({});
     
     // CSV配置
     const csvWriter = createCsvWriter({
       header: [
-        { id: 'name', title: 'Project Name' },
+        { id: 'name', title: 'Redirect Name' },
         { id: 'description', title: 'Description' },
         { id: 'shortName', title: 'Short URL' },
         { id: 'targetUrl', title: 'Target URL' },
@@ -118,24 +118,24 @@ router.get('/export/csv', authenticate, authorize(['admin']), async (req, res) =
       ]
     });
     
-    // 转换项目数据
-    const csvData = projects.map(project => ({
-      name: project.name,
-      description: project.description,
-      shortName: project.shortName,
-      targetUrl: project.targetUrl,
-      status: project.status,
-      owners: project.owners.map(o => `${o.displayName} (${o.email})`).join(', '),
-      createdAt: project.stats.createdAt.toISOString(),
-      updatedAt: project.stats.updatedAt.toISOString(),
-      approver: project.approvalInfo?.approver?.displayName || '',
-      approvedAt: project.approvalInfo?.approvedAt ? new Date(project.approvalInfo.approvedAt).toISOString() : '',
-      clickCount: project.stats.clickCount
+    // 转换数据
+    const csvData = redirects.map(redirect => ({
+      name: redirect.name,
+      description: redirect.description,
+      shortName: redirect.shortName,
+      targetUrl: redirect.targetUrl,
+      status: redirect.status,
+      owners: redirect.owners.map(o => `${o.displayName} (${o.email})`).join(', '),
+      createdAt: redirect.stats.createdAt.toISOString(),
+      updatedAt: redirect.stats.updatedAt.toISOString(),
+      approver: redirect.approvalInfo?.approver?.displayName || '',
+      approvedAt: redirect.approvalInfo?.approvedAt ? new Date(redirect.approvalInfo.approvedAt).toISOString() : '',
+      clickCount: redirect.stats.clickCount
     }));
     
     // 设置响应头
     res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="aka-projects-${new Date().toISOString().split('T')[0]}.csv"`);
+    res.setHeader('Content-Disposition', `attachment; filename="aka-redirects-${new Date().toISOString().split('T')[0]}.csv"`);
     
     // 写入CSV
     const csvStream = csvWriter.createCsvStreamWriter(res);
