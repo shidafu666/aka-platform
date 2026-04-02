@@ -42,7 +42,13 @@ const msalConfig = {
 
 // 认证请求配置
 const loginRequest = {
-  scopes: ['openid', 'profile', 'email', `api://${import.meta.env.VITE_AZURE_AD_API_CLIENT_ID}/user_impersonation`]
+  scopes: [
+    'openid',
+    'profile',
+    'email',
+    `api://${import.meta.env.VITE_AZURE_AD_API_CLIENT_ID || '63ca854f-4643-44a6-8675-796c601a0c00'}/user_impersonation`,
+    'https://graph.microsoft.com/User.ReadBasic.All'
+  ]
 };
 
 // 实例化MSAL

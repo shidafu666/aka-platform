@@ -1,7 +1,7 @@
 import { msalInstance } from '../config/authConfig';
 
 const GRAPH_BASE_URL = 'https://graph.microsoft.com/v1.0';
-const GRAPH_SCOPES = ['User.ReadBasic.All'];
+const GRAPH_SCOPES = ['https://graph.microsoft.com/User.ReadBasic.All'];
 
 const getGraphToken = async () => {
   const accounts = msalInstance.getAllAccounts();
