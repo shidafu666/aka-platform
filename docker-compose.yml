@@ -1,22 +1,25 @@
-version: '3.8'
-
 services:
-  # MongoDB服务
+  # MongoDB
   mongodb:
     image: mongo:5.0
     container_name: aka-platform-mongodb
     restart: always
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: example
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-example}
       MONGO_INITDB_DATABASE: aka_platform
     volumes:
       - mongo-data:/data/db
-      - ./mongodb/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
     ports:
       - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
-  # 后端服务
+  # Backend API (Node.js / Express)
   backend:
     build:
       context: ./backend
@@ -24,31 +27,34 @@ services:
     container_name: aka-platform-backend
     restart: always
     depends_on:
-      - mongodb
+      mongodb:
+        condition: service_healthy
     environment:
       - PORT=3000
-      - MONGO_URI=mongodb://root:example@mongodb:27017/aka_platform?authSource=admin
-      - AZURE_AD_CLIENT_ID=your-client-id
-      - AZURE_AD_CLIENT_SECRET=your-client-secret
-      - AZURE_AD_TENANT_ID=your-tenant-id
-      - AZURE_AD_REDIRECT_URI=http://localhost:3000/auth/callback
-      - FRONTEND_URL=http://localhost:5173
       - NODE_ENV=production
+      - MONGODB_URI=mongodb://root:${MONGO_PASSWORD:-example}@mongodb:27017/aka_platform?authSource=admin
+      - AZURE_AD_CLIENT_ID=${AZURE_AD_CLIENT_ID:-your-client-id}
+      - AZURE_AD_CLIENT_SECRET=${AZURE_AD_CLIENT_SECRET:-your-client-secret}
+      - AZURE_AD_TENANT_ID=${AZURE_AD_TENANT_ID:-your-tenant-id}
+      - AZURE_AD_REDIRECT_URI=${AZURE_AD_REDIRECT_URI:-http://localhost:3000/auth/callback}
+      - AZURE_AD_GRAPH_API_URL=https://graph.microsoft.com/v1.0
+      - JWT_SECRET=${JWT_SECRET:-change-me-in-production}
+      - BASE_URL=${BASE_URL:-http://localhost:3000}
     ports:
       - "3000:3000"
 
-  # 前端服务
+  # Frontend (React / Vite → Nginx)
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        - VITE_API_URL=http://localhost:3000
-        - VITE_AZURE_AD_CLIENT_ID=1a4f90e6-cfb2-49c8-806d-192e19241449
-        - VITE_AZURE_AD_TENANT_ID=82d69786-2bb1-4e32-b78e-367dbbfaa7a5
-        - VITE_AZURE_AD_API_CLIENT_ID=63ca854f-4643-44a6-8675-796c601a0c00
-        - VITE_REDIRECT_URI=http://localhost:80
-        - VITE_SHORT_URL_DOMAIN=https://yangsa-mechrevo.tail8131a.ts.net
+        - VITE_API_URL=${VITE_API_URL:-http://localhost:80}
+        - VITE_AZURE_AD_CLIENT_ID=${VITE_AZURE_AD_CLIENT_ID:-1a4f90e6-cfb2-49c8-806d-192e19241449}
+        - VITE_AZURE_AD_TENANT_ID=${VITE_AZURE_AD_TENANT_ID:-82d69786-2bb1-4e32-b78e-367dbbfaa7a5}
+        - VITE_AZURE_AD_API_CLIENT_ID=${VITE_AZURE_AD_API_CLIENT_ID:-63ca854f-4643-44a6-8675-796c601a0c00}
+        - VITE_REDIRECT_URI=${VITE_REDIRECT_URI:-http://localhost:80}
+        - VITE_SHORT_URL_DOMAIN=${VITE_SHORT_URL_DOMAIN:-https://yangsa-mechrevo.tail8131a.ts.net}
     container_name: aka-platform-frontend
     restart: always
     depends_on:
