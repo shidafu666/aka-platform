@@ -197,6 +197,7 @@ const LayoutComponent = ({ children }) => {
         <Menu
           theme="dark"
           mode="inline"
+          className="sider-nav-menu"
           selectedKeys={[location.pathname.split('/')[1] || 'dashboard']}
           items={getMenuItems()}
         />

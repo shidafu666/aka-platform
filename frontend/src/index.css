@@ -20,6 +20,11 @@ code {
 }
 
 /* Ant Design Theme Overrides */
+
+/* Align sub-menu items with top-level menu items in Sider */
+.sider-nav-menu .ant-menu-sub.ant-menu-inline .ant-menu-item {
+  padding-inline-start: 24px !important;
+}
 :root {
   --primary-color: #1890ff;
   --secondary-color: #52c41a;
