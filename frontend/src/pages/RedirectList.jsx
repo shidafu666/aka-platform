@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, Table, Button, Space, Tag, Modal, message, Tooltip, Input } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, SearchOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, SearchOutlined, DownloadOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { appConfig } from '../config/appConfig';
@@ -12,6 +12,7 @@ const RedirectList = () => {
   const [selectedRedirectId, setSelectedRedirectId] = useState(null);
   const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const [tableFilters, setTableFilters] = useState({});
+  const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const searchInputRefs = useRef({});
   const navigate = useNavigate();
   
@@ -102,6 +103,36 @@ const RedirectList = () => {
   const cancelDelete = () => {
     setDeleteModalVisible(false);
     setSelectedRedirectId(null);
+  };
+
+  const exportToCSV = (rows) => {
+    const domain = appConfig.shortUrlDomain.replace(/^https?:\/\//, '');
+    const headers = ['Name', 'Short URL', 'Target URL', 'Status', 'Owners', 'Created At'];
+    const csvRows = rows.map((r) =>
+      [
+        r.name,
+        `${domain}/${r.shortName}`,
+        r.targetUrl,
+        r.status,
+        (r.owners || []).map((o) => `${o.displayName} (${o.email})`).join('; '),
+        r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'N/A',
+      ]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+        .join(',')
+    );
+    const csv = [headers.join(','), ...csvRows].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'redirects.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const rowSelection = {
+    selectedRowKeys,
+    onChange: (keys) => setSelectedRowKeys(keys),
   };
 
   // 获取状态标签
@@ -268,9 +299,19 @@ const RedirectList = () => {
   return (
     <div style={{ padding: 24 }}>
       <Card title="My Redirects" extra={
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/redirects/new')}>
-          Create Redirect
-        </Button>
+        <Space>
+          {selectedRowKeys.length > 0 && (
+            <Button
+              icon={<DownloadOutlined />}
+              onClick={() => exportToCSV(redirects.filter((r) => selectedRowKeys.includes(r._id)))}
+            >
+              Export CSV ({selectedRowKeys.length})
+            </Button>
+          )}
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/redirects/new')}>
+            Create Redirect
+          </Button>
+        </Space>
       } loading={loading}>
         {Object.values(tableFilters).some((v) => v && v.length > 0) && (
           <div style={{ marginBottom: 12, textAlign: 'right' }}>
@@ -283,6 +324,7 @@ const RedirectList = () => {
           columns={columns}
           dataSource={redirects}
           rowKey="_id"
+          rowSelection={rowSelection}
           onChange={(_, filters) => setTableFilters(filters)}
           pagination={{
             current: pagination.current,

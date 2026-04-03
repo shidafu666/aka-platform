@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, Table, Button, Space, Tag, Select, Input, message, Tooltip } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined, EyeOutlined, SearchOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CloseCircleOutlined, EyeOutlined, SearchOutlined, DownloadOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { appConfig } from '../config/appConfig';
@@ -19,6 +19,7 @@ const RedirectApproval = () => {
     limit: 100,
   });
   const [tableFilters, setTableFilters] = useState({});
+  const [selectedRowKeys, setSelectedRowKeys] = useState([]);
   const navigate = useNavigate();
   const fetchRedirectsRef = useRef({});
   const searchInputRefs = useRef({});
@@ -83,6 +84,38 @@ const RedirectApproval = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const exportToCSV = (rows) => {
+    const domain = appConfig.shortUrlDomain.replace(/^https?:\/\//, '');
+    const headers = ['Name', 'Short URL', 'Target URL', 'Status', 'Owners', 'Created At'];
+    const csvRows = rows.map((r) =>
+      [
+        r.name,
+        `${domain}/${r.shortName}`,
+        r.targetUrl,
+        r.status,
+        (r.owners || []).map((o) =>
+          typeof o === 'object' ? `${o.displayName} (${o.email})` : o
+        ).join('; '),
+        r.createdAt ? new Date(r.createdAt).toLocaleDateString() : 'N/A',
+      ]
+        .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`)
+        .join(',')
+    );
+    const csv = [headers.join(','), ...csvRows].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'redirects.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const rowSelection = {
+    selectedRowKeys,
+    onChange: (keys) => setSelectedRowKeys(keys),
   };
 
   // 获取状态标签
@@ -269,6 +302,14 @@ const RedirectApproval = () => {
               onSearch={(value) => setFilters(prev => ({ ...prev, search: value, page: 1 }))}
               style={{ width: 300 }}
             />
+            {selectedRowKeys.length > 0 && (
+              <Button
+                icon={<DownloadOutlined />}
+                onClick={() => exportToCSV(redirects.filter((r) => selectedRowKeys.includes(r._id)))}
+              >
+                Export CSV ({selectedRowKeys.length})
+              </Button>
+            )}
           </Space>
 
           {/* 项目列表 */}
@@ -283,6 +324,7 @@ const RedirectApproval = () => {
             columns={columns}
             dataSource={redirects}
             rowKey="_id"
+            rowSelection={rowSelection}
             onChange={(_, filters) => setTableFilters(filters)}
             pagination={{
               current: filters.page,
