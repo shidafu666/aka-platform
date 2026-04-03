@@ -103,8 +103,8 @@ cd frontend
 # 安装依赖
 npm install
 
-# 复制环境变量示例文件并修改
-cp .env.example .env
+# 复制环境变量示例文件并修改（开发环境）
+cp .env.development .env
 
 # 启动开发服务器
 npm run dev
@@ -133,32 +133,96 @@ PORT=3000
 NODE_ENV=development
 
 # MongoDB 连接配置
-MONGO_URI=mongodb://localhost:27017/aka_platform
+MONGODB_URI=mongodb://localhost:27017/aka-platform
 
 # Azure AD 配置
-AZURE_AD_CLIENT_ID=your-client-id
-AZURE_AD_CLIENT_SECRET=your-client-secret
-AZURE_AD_TENANT_ID=your-tenant-id
+AZURE_AD_CLIENT_ID=your-azure-ad-client-id
+AZURE_AD_TENANT_ID=your-azure-ad-tenant-id
+AZURE_AD_CLIENT_SECRET=your-azure-ad-client-secret
 AZURE_AD_REDIRECT_URI=http://localhost:3000/auth/callback
-AZURE_AD_SCOPES=openid profile email
+AZURE_AD_GRAPH_API_URL=https://graph.microsoft.com/v1.0
 
-# 前端配置
-FRONTEND_URL=http://localhost:5173
+# JWT 配置
+JWT_SECRET=your-jwt-secret
+JWT_EXPIRY=24h
+
+# 基础URL配置
+BASE_URL=http://localhost:3000
+CORS_ORIGIN=http://localhost:5173,http://localhost
+
+# 管理员邮箱（多个用逗号分隔）
+ADMIN_EMAILS=admin@example.com,admin2@example.com
+
+# 所有者搜索功能开关
+ENABLE_OWNER_SEARCH=false
 ```
 
-### 前端环境变量 (frontend/.env)
+### 前端环境变量 (frontend/.env.development)
 
 ```
-# 构建配置
-NODE_ENV=development
-
 # API 配置
 VITE_API_URL=http://localhost:3000
 
 # Azure AD 配置
-VITE_AZURE_AD_CLIENT_ID=your-client-id
+VITE_AZURE_AD_CLIENT_ID=your-spa-client-id
 VITE_AZURE_AD_TENANT_ID=your-tenant-id
-VITE_AZURE_AD_REDIRECT_URI=http://localhost:5173
+VITE_AZURE_AD_API_CLIENT_ID=your-api-client-id
+VITE_REDIRECT_URI=http://localhost:5173
+
+# 短链接域名
+VITE_SHORT_URL_DOMAIN=https://your-domain.com
+
+# 所有者搜索功能开关
+VITE_ENABLE_OWNER_SEARCH=false
+```
+
+### 前端生产环境变量 (frontend/.env.production)
+
+```
+# API 配置
+VITE_API_URL=https://your-api-domain.com
+
+# Azure AD 配置
+VITE_AZURE_AD_CLIENT_ID=your-spa-client-id
+VITE_AZURE_AD_TENANT_ID=your-tenant-id
+VITE_AZURE_AD_API_CLIENT_ID=your-api-client-id
+VITE_REDIRECT_URI=https://your-frontend-domain.com
+
+# 短链接域名
+VITE_SHORT_URL_DOMAIN=https://your-short-domain.com
+
+# 所有者搜索功能开关
+VITE_ENABLE_OWNER_SEARCH=true
+```
+
+### Docker Compose 环境变量 (根目录 .env)
+
+```
+# Azure AD 租户ID
+AZURE_AD_TENANT_ID=your-tenant-id
+
+# SPA 应用配置
+SPA_AZURE_AD_CLIENT_ID=your-spa-client-id
+SPA_REDIRECT_URI=http://localhost:5173
+
+# API 应用配置
+API_AZURE_AD_CLIENT_ID=your-api-client-id
+
+# JWT 配置
+JWT_SECRET=your-jwt-secret
+JWT_EXPIRY=24h
+
+# 基础URL
+BASE_URL=http://localhost:3000
+
+# CORS 配置
+CORS_ORIGIN=http://localhost:5173,http://localhost
+
+# 管理员邮箱
+ADMIN_EMAILS=admin@example.com
+
+# 所有者搜索开关
+ENABLE_OWNER_SEARCH=false
 ```
 
 ## API文档
