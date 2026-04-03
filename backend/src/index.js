@@ -60,6 +60,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/redirects', require('./routes/redirects'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/stats', require('./routes/stats'));
+app.use('/api/notifications', require('./routes/notifications'));
 
 // Redirect route for short links
 app.use('/', require('./routes/redirect'));

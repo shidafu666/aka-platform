@@ -6,6 +6,7 @@ const User = require('../models/User');
 const ApprovalRecord = require('../models/ApprovalRecord');
 const createCsvWriter = require('csv-writer').createObjectCsvWriter;
 const { pipeline } = require('stream');
+const Notification = require('../models/Notification');
 
 
 // 审批Redirect
@@ -51,6 +52,23 @@ router.put('/approve/:id', authenticate, authorize(['admin']), async (req, res) 
       newStatus: status,
       comments
     });
+
+    // 通知 redirect 的所有 owners
+    const notificationType = status === 'approved' ? 'redirect_approved' : 'redirect_rejected';
+    const notificationMessage = status === 'approved'
+      ? `Your redirect "${redirect.name}" has been approved.`
+      : `Your redirect "${redirect.name}" has been rejected.${
+          comments ? ` Reason: ${comments}` : ''
+        }`;
+    await Notification.insertMany(
+      redirect.owners.map((owner) => ({
+        recipientAzureId: owner.azureId,
+        type: notificationType,
+        message: notificationMessage,
+        redirectId: redirect._id,
+        redirectName: redirect.name,
+      }))
+    );
     
     res.json(redirect);
   } catch (error) {

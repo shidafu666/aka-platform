@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { msalInstance } from '../config/authConfig';
 import { CopyOutlined, LogoutOutlined, DashboardOutlined, AppstoreOutlined } from '@ant-design/icons';
 import { api } from '../services/api';
+import NotificationBell from './NotificationBell';
 
 const { Header, Content, Sider } = Layout;
 const { Title } = Typography;
@@ -207,6 +208,7 @@ const LayoutComponent = ({ children }) => {
           
           {/* 用户信息区域 */}
           <div style={styles.userInfoContainer}>
+            <NotificationBell />
             <Dropdown menu={userMenu} trigger={['click']}>
               <div style={styles.dropdownTrigger}>
                 {/* Avatar区域 */}

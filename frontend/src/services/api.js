@@ -86,5 +86,10 @@ export const api = {
   getRedirectTrends: (days) => apiClient.get(`/stats/trends/redirects?days=${days}`),
   getClickTrends: (days) => apiClient.get(`/stats/trends/clicks?days=${days}`),
   getTopShortUrls: (days) => apiClient.get(`/stats/top/short-urls?days=${days}`),
-  getTopUsers: (days) => apiClient.get(`/stats/top/users?days=${days}`)
+  getTopUsers: (days) => apiClient.get(`/stats/top/users?days=${days}`),
+
+  // Notifications API
+  getNotifications: () => apiClient.get('/notifications'),
+  markNotificationRead: (id) => apiClient.patch(`/notifications/${id}/read`),
+  markAllNotificationsRead: () => apiClient.patch('/notifications/read-all'),
 };

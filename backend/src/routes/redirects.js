@@ -4,6 +4,8 @@ const mongoose = require('mongoose');
 const { authenticate } = require('../middleware/auth');
 const Redirect = require('../models/Redirect');
 const ApprovalRecord = require('../models/ApprovalRecord');
+const Notification = require('../models/Notification');
+const User = require('../models/User');
 
 
 /**
@@ -92,6 +94,20 @@ router.post('/', authenticate, async (req, res) => {
       newStatus: 'pending',
       comments: 'Redirect created'
     });
+
+    // 通知所有管理员有新的 pending redirect 需要审批
+    const admins = await User.find({ role: 'admin' }, 'azureId');
+    if (admins.length > 0) {
+      await Notification.insertMany(
+        admins.map((admin) => ({
+          recipientAzureId: admin.azureId,
+          type: 'redirect_pending',
+          message: `A new redirect "${redirect.name}" (/${redirect.shortName}) is pending your approval.`,
+          redirectId: redirect._id,
+          redirectName: redirect.name,
+        }))
+      );
+    }
     
     res.status(201).json(redirect.toObject());
   } catch (error) {
@@ -205,7 +221,21 @@ router.put('/:id', authenticate, async (req, res) => {
       newStatus: 'pending',
       comments: 'Redirect updated'
     });
-    
+
+    // 通知所有管理员有 redirect 更新需要重新审批
+    const admins = await User.find({ role: 'admin' }, 'azureId');
+    if (admins.length > 0) {
+      await Notification.insertMany(
+        admins.map((admin) => ({
+          recipientAzureId: admin.azureId,
+          type: 'redirect_pending',
+          message: `Redirect "${redirect.name}" (/${redirect.shortName}) has been updated and is pending your approval.`,
+          redirectId: redirect._id,
+          redirectName: redirect.name,
+        }))
+      );
+    }
+
     res.json(redirect.toObject());
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });
