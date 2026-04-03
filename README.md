@@ -8,7 +8,7 @@ AKA Platform是一个企业级短链接管理平台，提供安全、可靠的�
 
 ### 登录
 
-打开应用后，点击 **Sign in with Microsoft** 按钮，通过 Azure AD 账号完成身份验证。登录成功后将自动跳转到主页面。
+打开应用后，点击 **Sign in with Azure AD** 按钮，通过 Azure AD 账号完成身份验证。登录成功后将自动跳转到主页面。
 
 ---
 
