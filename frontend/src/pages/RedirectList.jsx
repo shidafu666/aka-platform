@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Table, Button, Space, Tag, Modal, message } from 'antd';
+import { Card, Table, Button, Space, Tag, Modal, message, Tooltip } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
@@ -10,6 +10,7 @@ const RedirectList = () => {
   const [loading, setLoading] = useState(true);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [selectedRedirectId, setSelectedRedirectId] = useState(null);
+  const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
   const navigate = useNavigate();
   
   // 使用useRef确保API请求只执行一次
@@ -159,6 +160,23 @@ const RedirectList = () => {
       ],
       onFilter: (value, record) => record.status === value,
     },
+    {
+      title: 'Owners',
+      dataIndex: 'owners',
+      key: 'owners',
+      render: (owners) => {
+        if (!owners || owners.length === 0) return 'N/A';
+        return (
+          <Space size={[4, 4]} wrap>
+            {owners.map((owner) => (
+              <Tooltip key={owner.azureId} title={owner.email}>
+                <Tag>{owner.displayName}</Tag>
+              </Tooltip>
+            ))}
+          </Space>
+        );
+      },
+    },
     {      title: 'Created At',
       dataIndex: 'createdAt',
       key: 'createdAt',
@@ -203,9 +221,13 @@ const RedirectList = () => {
           dataSource={redirects}
           rowKey="_id"
           pagination={{
-            pageSize: 10,
+            current: pagination.current,
+            pageSize: pagination.pageSize,
             showSizeChanger: true,
             showQuickJumper: true,
+            pageSizeOptions: ['10', '20', '50', '100'],
+            onChange: (page, pageSize) => setPagination({ current: page, pageSize }),
+            onShowSizeChange: (current, size) => setPagination({ current: 1, pageSize: size }),
           }}
           locale={{ emptyText: 'No redirects found' }}
           scroll={{ x: 'max-content' }}
