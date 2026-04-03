@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Table, Button, Space, Tag, Select, Input, message } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined, EyeOutlined } from '@ant-design/icons';
+import { Card, Table, Button, Space, Tag, Select, Input, message, Tooltip } from 'antd';
+import { CheckCircleOutlined, CloseCircleOutlined, EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { appConfig } from '../config/appConfig';
@@ -18,8 +18,10 @@ const RedirectApproval = () => {
     page: 1,
     limit: 100,
   });
+  const [tableFilters, setTableFilters] = useState({});
   const navigate = useNavigate();
   const fetchRedirectsRef = useRef({});
+  const searchInputRefs = useRef({});
 
   useEffect(() => {
     // 创建一个唯一的键来标识当前请求
@@ -97,6 +99,45 @@ const RedirectApproval = () => {
     }
   };
 
+  const getColumnSearchProps = (dataIndex, placeholder = `Search ${dataIndex}`) => ({
+    filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }) => (
+      <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
+        <Input
+          ref={(el) => { searchInputRefs.current[dataIndex] = el; }}
+          placeholder={placeholder}
+          value={selectedKeys[0]}
+          onChange={(e) => setSelectedKeys(e.target.value ? [e.target.value] : [])}
+          onPressEnter={() => confirm()}
+          style={{ marginBottom: 8, display: 'block' }}
+        />
+        <Space>
+          <Button
+            type="primary"
+            onClick={() => confirm()}
+            icon={<SearchOutlined />}
+            size="small"
+            style={{ width: 90 }}
+          >
+            Search
+          </Button>
+          <Button
+            onClick={() => { clearFilters(); confirm(); }}
+            size="small"
+            style={{ width: 90 }}
+          >
+            Reset
+          </Button>
+        </Space>
+      </div>
+    ),
+    filterIcon: (filtered) => <SearchOutlined style={{ color: filtered ? '#1677ff' : undefined }} />,
+    onFilter: (value, record) =>
+      String(record[dataIndex] ?? '').toLowerCase().includes(value.toLowerCase()),
+    onFilterDropdownOpenChange: (visible) => {
+      if (visible) setTimeout(() => searchInputRefs.current[dataIndex]?.select(), 100);
+    },
+  });
+
   // 表格列配置
   const columns = [
     {
@@ -104,6 +145,8 @@ const RedirectApproval = () => {
       dataIndex: 'name',
       key: 'name',
       render: (text, record) => <a href={`/redirects/${record._id}`}>{text}</a>,
+      ...getColumnSearchProps('name', 'Search name'),
+      filteredValue: tableFilters.name || null,
     },
     {
       title: 'Short URL',
@@ -114,6 +157,8 @@ const RedirectApproval = () => {
         const domain = appConfig.shortUrlDomain.replace(/^https?:\/\//, '');
         return `${domain}/${text}`;
       },
+      ...getColumnSearchProps('shortName', 'Search short URL'),
+      filteredValue: tableFilters.shortName || null,
     },
     {
       title: 'Target URL',
@@ -124,6 +169,8 @@ const RedirectApproval = () => {
           {text.length > 50 ? `${text.substring(0, 50)}...` : text}
         </a>
       ),
+      ...getColumnSearchProps('targetUrl', 'Search target URL'),
+      filteredValue: tableFilters.targetUrl || null,
     },
     {
       title: 'Status',
@@ -152,6 +199,14 @@ const RedirectApproval = () => {
           </Space>
         );
       },
+      ...getColumnSearchProps('owners', 'Search owners'),
+      onFilter: (value, record) =>
+        (record.owners || []).some(
+          (o) =>
+            o.displayName?.toLowerCase().includes(value.toLowerCase()) ||
+            o.email?.toLowerCase().includes(value.toLowerCase())
+        ),
+      filteredValue: tableFilters.owners || null,
     },
     {      title: 'Created At',
       dataIndex: 'createdAt',
@@ -217,10 +272,18 @@ const RedirectApproval = () => {
           </Space>
 
           {/* 项目列表 */}
+          {Object.values(tableFilters).some((v) => v && v.length > 0) && (
+            <div style={{ marginBottom: 8, textAlign: 'right' }}>
+              <Button size="small" onClick={() => setTableFilters({})}>
+                Reset All Filters
+              </Button>
+            </div>
+          )}
           <Table
             columns={columns}
             dataSource={redirects}
             rowKey="_id"
+            onChange={(_, filters) => setTableFilters(filters)}
             pagination={{
               current: filters.page,
               pageSize: filters.limit,

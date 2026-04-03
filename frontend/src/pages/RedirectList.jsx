@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Table, Button, Space, Tag, Modal, message, Tooltip } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined } from '@ant-design/icons';
+import { Card, Table, Button, Space, Tag, Modal, message, Tooltip, Input } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { appConfig } from '../config/appConfig';
@@ -11,6 +11,8 @@ const RedirectList = () => {
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [selectedRedirectId, setSelectedRedirectId] = useState(null);
   const [pagination, setPagination] = useState({ current: 1, pageSize: 10 });
+  const [tableFilters, setTableFilters] = useState({});
+  const searchInputRefs = useRef({});
   const navigate = useNavigate();
   
   // 使用useRef确保API请求只执行一次
@@ -116,6 +118,45 @@ const RedirectList = () => {
     }
   };
 
+  const getColumnSearchProps = (dataIndex, placeholder = `Search ${dataIndex}`) => ({
+    filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }) => (
+      <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
+        <Input
+          ref={(el) => { searchInputRefs.current[dataIndex] = el; }}
+          placeholder={placeholder}
+          value={selectedKeys[0]}
+          onChange={(e) => setSelectedKeys(e.target.value ? [e.target.value] : [])}
+          onPressEnter={() => confirm()}
+          style={{ marginBottom: 8, display: 'block' }}
+        />
+        <Space>
+          <Button
+            type="primary"
+            onClick={() => confirm()}
+            icon={<SearchOutlined />}
+            size="small"
+            style={{ width: 90 }}
+          >
+            Search
+          </Button>
+          <Button
+            onClick={() => { clearFilters(); confirm(); }}
+            size="small"
+            style={{ width: 90 }}
+          >
+            Reset
+          </Button>
+        </Space>
+      </div>
+    ),
+    filterIcon: (filtered) => <SearchOutlined style={{ color: filtered ? '#1677ff' : undefined }} />,
+    onFilter: (value, record) =>
+      String(record[dataIndex] ?? '').toLowerCase().includes(value.toLowerCase()),
+    onFilterDropdownOpenChange: (visible) => {
+      if (visible) setTimeout(() => searchInputRefs.current[dataIndex]?.select(), 100);
+    },
+  });
+
   // 表格列配置
   const columns = [
     {
@@ -123,6 +164,8 @@ const RedirectList = () => {
       dataIndex: 'name',
       key: 'name',
       render: (text, record) => <a href={`/redirects/${record._id}`}>{text}</a>,
+      ...getColumnSearchProps('name', 'Search name'),
+      filteredValue: tableFilters.name || null,
     },
     {
       title: 'Short URL',
@@ -137,6 +180,8 @@ const RedirectList = () => {
           </a>
         );
       },
+      ...getColumnSearchProps('shortName', 'Search short URL'),
+      filteredValue: tableFilters.shortName || null,
     },
     {
       title: 'Target URL',
@@ -147,6 +192,8 @@ const RedirectList = () => {
           {text.length > 50 ? `${text.substring(0, 50)}...` : text}
         </a>
       ),
+      ...getColumnSearchProps('targetUrl', 'Search target URL'),
+      filteredValue: tableFilters.targetUrl || null,
     },
     {
       title: 'Status',
@@ -159,6 +206,7 @@ const RedirectList = () => {
         { text: 'Rejected', value: 'rejected' },
       ],
       onFilter: (value, record) => record.status === value,
+      filteredValue: tableFilters.status || null,
     },
     {
       title: 'Owners',
@@ -176,6 +224,14 @@ const RedirectList = () => {
           </Space>
         );
       },
+      ...getColumnSearchProps('owners', 'Search owners'),
+      onFilter: (value, record) =>
+        (record.owners || []).some(
+          (o) =>
+            o.displayName?.toLowerCase().includes(value.toLowerCase()) ||
+            o.email?.toLowerCase().includes(value.toLowerCase())
+        ),
+      filteredValue: tableFilters.owners || null,
     },
     {      title: 'Created At',
       dataIndex: 'createdAt',
@@ -216,10 +272,18 @@ const RedirectList = () => {
           Create Redirect
         </Button>
       } loading={loading}>
+        {Object.values(tableFilters).some((v) => v && v.length > 0) && (
+          <div style={{ marginBottom: 12, textAlign: 'right' }}>
+            <Button size="small" onClick={() => setTableFilters({})}>
+              Reset All Filters
+            </Button>
+          </div>
+        )}
         <Table
           columns={columns}
           dataSource={redirects}
           rowKey="_id"
+          onChange={(_, filters) => setTableFilters(filters)}
           pagination={{
             current: pagination.current,
             pageSize: pagination.pageSize,
