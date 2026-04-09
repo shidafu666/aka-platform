@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Row, Col, Statistic, Table, Tag } from 'antd';
+import { Card, Row, Col, Statistic, Grid } from 'antd';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { api } from '../services/api';
 
+const { useBreakpoint } = Grid;
+
 const AdminDashboard = () => {
+  const screens = useBreakpoint();
+  const isMobile = !screens.md;
   const [stats, setStats] = useState({
     totalRedirects: 0,
     pendingRedirects: 0,
@@ -104,25 +108,11 @@ const AdminDashboard = () => {
     }
   };
 
-  // 状态标签
-  const getStatusTag = (status) => {
-    switch (status) {
-      case 'pending':
-        return <Tag color="gold">Pending</Tag>;
-      case 'approved':
-        return <Tag color="green">Approved</Tag>;
-      case 'rejected':
-        return <Tag color="red">Rejected</Tag>;
-      default:
-        return <Tag color="default">{status}</Tag>;
-    }
-  };
-
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-shell">
       {/* 统计卡片 */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col span={6}>
+        <Col xs={24} sm={12} xl={6}>
           <Card hoverable>
             <Statistic
               title="Total Redirects"
@@ -130,7 +120,7 @@ const AdminDashboard = () => {
             />
           </Card>
         </Col>
-        <Col span={6}>
+        <Col xs={24} sm={12} xl={6}>
           <Card hoverable>
             <Statistic
               title="Pending Redirects"
@@ -139,7 +129,7 @@ const AdminDashboard = () => {
             />
           </Card>
         </Col>
-        <Col span={6}>
+        <Col xs={24} sm={12} xl={6}>
           <Card hoverable>
             <Statistic
               title="Approved Redirects"
@@ -148,7 +138,7 @@ const AdminDashboard = () => {
             />
           </Card>
         </Col>
-        <Col span={6}>
+        <Col xs={24} sm={12} xl={6}>
           <Card hoverable>
             <Statistic
               title="Total Clicks"
@@ -160,9 +150,9 @@ const AdminDashboard = () => {
 
       {/* 趋势图表 */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col span={12}>
+        <Col xs={24} lg={12}>
           <Card title="Redirect Creation Trend" loading={loading}>
-            <div style={{ height: 300 }}>
+            <div style={{ height: isMobile ? 260 : 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={trends.projectCreation}>
                   <defs>
@@ -181,9 +171,9 @@ const AdminDashboard = () => {
             </div>
           </Card>
         </Col>
-        <Col span={12}>
+        <Col xs={24} lg={12}>
           <Card title="Click Trends" loading={loading}>
-            <div style={{ height: 300 }}>
+            <div style={{ height: isMobile ? 260 : 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={trends.clickTrends}>
                   <defs>
@@ -206,9 +196,9 @@ const AdminDashboard = () => {
 
       {/* Top 10 统计 */}
       <Row gutter={[16, 16]}>
-        <Col span={12}>
+        <Col xs={24} lg={12}>
           <Card title="Top 10 Short Links" loading={loading}>
-            <div style={{ height: 300 }}>
+            <div style={{ height: isMobile ? 260 : 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topShortLinks}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -221,9 +211,9 @@ const AdminDashboard = () => {
             </div>
           </Card>
         </Col>
-        <Col span={12}>
+        <Col xs={24} lg={12}>
           <Card title="Top Users (Redirect Creation)" loading={loading}>
-            <div style={{ height: 300 }}>
+            <div style={{ height: isMobile ? 260 : 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={topUsers}>
                   <CartesianGrid strokeDasharray="3 3" />

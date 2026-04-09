@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Table, Button, Space, Tag, Select, Input, message, Tooltip } from 'antd';
+import { Card, Table, Button, Space, Tag, Select, Input, message, Grid, List, Typography } from 'antd';
 import { CheckCircleOutlined, CloseCircleOutlined, EyeOutlined, SearchOutlined, DownloadOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
@@ -7,8 +7,12 @@ import { appConfig } from '../config/appConfig';
 
 const { Option } = Select;
 const { Search } = Input;
+const { useBreakpoint } = Grid;
+const { Text } = Typography;
 
 const RedirectApproval = () => {
+  const screens = useBreakpoint();
+  const isMobile = !screens.md;
   const [redirects, setRedirects] = useState([]);
   const [totalRedirects, setTotalRedirects] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -279,15 +283,15 @@ const RedirectApproval = () => {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-shell">
       <Card title="Redirect Approval" loading={loading}>
         <Space direction="vertical" size="large" style={{ width: '100%' }}>
           {/* 筛选和搜索 */}
-          <Space size="large" wrap>
+          <Space size={isMobile ? 'small' : 'large'} wrap style={{ width: '100%' }}>
             <Select
               value={filters.status}
               onChange={(status) => setFilters(prev => ({ ...prev, status, page: 1 }))}
-              style={{ width: 150 }}
+              style={{ width: isMobile ? '100%' : 150 }}
             >
               <Option value="all">All</Option>
               <Option value="pending">Pending</Option>
@@ -300,11 +304,12 @@ const RedirectApproval = () => {
               enterButton="Search"
               size="middle"
               onSearch={(value) => setFilters(prev => ({ ...prev, search: value, page: 1 }))}
-              style={{ width: 300 }}
+              style={{ width: isMobile ? '100%' : 300 }}
             />
             {selectedRowKeys.length > 0 && (
               <Button
                 icon={<DownloadOutlined />}
+                size={isMobile ? 'small' : 'middle'}
                 onClick={() => exportToCSV(redirects.filter((r) => selectedRowKeys.includes(r._id)))}
               >
                 Export CSV ({selectedRowKeys.length})
@@ -320,23 +325,71 @@ const RedirectApproval = () => {
               </Button>
             </div>
           )}
-          <Table
-            columns={columns}
-            dataSource={redirects}
-            rowKey="_id"
-            rowSelection={rowSelection}
-            onChange={(_, filters) => setTableFilters(filters)}
-            pagination={{
-              current: filters.page,
-              pageSize: filters.limit,
-              onChange: (page, pageSize) => setFilters(prev => ({ ...prev, page, limit: pageSize })),
-              showSizeChanger: true,
-              pageSizeOptions: ['100'],
-              total: totalRedirects,
-            }}
-            locale={{ emptyText: 'No redirects found' }}
-            scroll={{ x: 'max-content' }}
-          />
+          {isMobile ? (
+            <List
+              dataSource={redirects}
+              locale={{ emptyText: 'No redirects found' }}
+              pagination={{
+                current: filters.page,
+                pageSize: filters.limit,
+                onChange: (page, pageSize) => setFilters(prev => ({ ...prev, page, limit: pageSize })),
+                total: totalRedirects,
+                showSizeChanger: false,
+              }}
+              renderItem={(item) => {
+                const domain = appConfig.shortUrlDomain.replace(/^https?:\/\//, '');
+                return (
+                  <List.Item style={{ paddingInline: 0 }}>
+                    <Card size="small" style={{ width: '100%' }}>
+                      <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                        <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                          <Text strong>{item.name}</Text>
+                          {getStatusTag(item.status)}
+                        </Space>
+                        <Text type="secondary">{domain}/{item.shortName}</Text>
+                        <a href={item.targetUrl} target="_blank" rel="noopener noreferrer">
+                          {item.targetUrl.length > 60 ? `${item.targetUrl.substring(0, 60)}...` : item.targetUrl}
+                        </a>
+                        <Space wrap>
+                          <Button size="small" icon={<EyeOutlined />} onClick={() => navigate(`/redirects/${item._id}`)}>
+                            View
+                          </Button>
+                          {item.status === 'pending' && (
+                            <>
+                              <Button size="small" type="primary" icon={<CheckCircleOutlined />} onClick={() => handleApprove(item._id, true)}>
+                                Approve
+                              </Button>
+                              <Button size="small" danger icon={<CloseCircleOutlined />} onClick={() => handleApprove(item._id, false)}>
+                                Reject
+                              </Button>
+                            </>
+                          )}
+                        </Space>
+                      </Space>
+                    </Card>
+                  </List.Item>
+                );
+              }}
+            />
+          ) : (
+            <Table
+              columns={columns}
+              dataSource={redirects}
+              rowKey="_id"
+              rowSelection={rowSelection}
+              onChange={(_, filters) => setTableFilters(filters)}
+              pagination={{
+                current: filters.page,
+                pageSize: filters.limit,
+                onChange: (page, pageSize) => setFilters(prev => ({ ...prev, page, limit: pageSize })),
+                showSizeChanger: true,
+                pageSizeOptions: ['100'],
+                total: totalRedirects,
+              }}
+              locale={{ emptyText: 'No redirects found' }}
+              scroll={{ x: 'max-content' }}
+            />
+          )}
         </Space>
       </Card>
     </div>

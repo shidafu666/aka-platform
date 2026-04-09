@@ -1,11 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Table, Button, Space, Tag, Modal, message, Tooltip, Input } from 'antd';
+import { Card, Table, Button, Space, Tag, Modal, message, Tooltip, Input, Grid, List, Typography } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, EyeOutlined, SearchOutlined, DownloadOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { appConfig } from '../config/appConfig';
 
+const { useBreakpoint } = Grid;
+const { Text } = Typography;
+
 const RedirectList = () => {
+  const screens = useBreakpoint();
+  const isMobile = !screens.md;
   const [redirects, setRedirects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -297,22 +302,32 @@ const RedirectList = () => {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
-      <Card title="My Redirects" extra={
-        <Space>
-          {selectedRowKeys.length > 0 && (
+    <div className="page-shell">
+      <Card
+        title="My Redirects"
+        extra={
+          <Space size={8} wrap>
+            {selectedRowKeys.length > 0 && (
+              <Button
+                icon={<DownloadOutlined />}
+                size={isMobile ? 'small' : 'middle'}
+                onClick={() => exportToCSV(redirects.filter((r) => selectedRowKeys.includes(r._id)))}
+              >
+                Export ({selectedRowKeys.length})
+              </Button>
+            )}
             <Button
-              icon={<DownloadOutlined />}
-              onClick={() => exportToCSV(redirects.filter((r) => selectedRowKeys.includes(r._id)))}
+              type="primary"
+              icon={<PlusOutlined />}
+              size={isMobile ? 'small' : 'middle'}
+              onClick={() => navigate('/redirects/new')}
             >
-              Export CSV ({selectedRowKeys.length})
+              Create Redirect
             </Button>
-          )}
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate('/redirects/new')}>
-            Create Redirect
-          </Button>
-        </Space>
-      } loading={loading}>
+          </Space>
+        }
+        loading={loading}
+      >
         {Object.values(tableFilters).some((v) => v && v.length > 0) && (
           <div style={{ marginBottom: 12, textAlign: 'right' }}>
             <Button size="small" onClick={() => setTableFilters({})}>
@@ -320,24 +335,68 @@ const RedirectList = () => {
             </Button>
           </div>
         )}
-        <Table
-          columns={columns}
-          dataSource={redirects}
-          rowKey="_id"
-          rowSelection={rowSelection}
-          onChange={(_, filters) => setTableFilters(filters)}
-          pagination={{
-            current: pagination.current,
-            pageSize: pagination.pageSize,
-            showSizeChanger: true,
-            showQuickJumper: true,
-            pageSizeOptions: ['10', '20', '50', '100'],
-            onChange: (page, pageSize) => setPagination({ current: page, pageSize }),
-            onShowSizeChange: (current, size) => setPagination({ current: 1, pageSize: size }),
-          }}
-          locale={{ emptyText: 'No redirects found' }}
-          scroll={{ x: 'max-content' }}
-        />
+        {isMobile ? (
+          <List
+            dataSource={redirects}
+            locale={{ emptyText: 'No redirects found' }}
+            pagination={{
+              current: pagination.current,
+              pageSize: pagination.pageSize,
+              onChange: (page, pageSize) => setPagination({ current: page, pageSize }),
+              showSizeChanger: true,
+              pageSizeOptions: ['5', '10', '20'],
+            }}
+            renderItem={(item) => {
+              const domain = appConfig.shortUrlDomain.replace(/^https?:\/\//, '');
+              return (
+                <List.Item style={{ paddingInline: 0 }}>
+                  <Card size="small" style={{ width: '100%' }}>
+                    <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                      <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+                        <Text strong>{item.name}</Text>
+                        {getStatusTag(item.status)}
+                      </Space>
+                      <Text type="secondary">{domain}/{item.shortName}</Text>
+                      <a href={item.targetUrl} target="_blank" rel="noopener noreferrer">
+                        {item.targetUrl.length > 60 ? `${item.targetUrl.substring(0, 60)}...` : item.targetUrl}
+                      </a>
+                      <Space wrap>
+                        <Button size="small" icon={<EyeOutlined />} onClick={() => navigate(`/redirects/${item._id}`)}>
+                          View
+                        </Button>
+                        <Button size="small" icon={<EditOutlined />} onClick={() => navigate(`/redirects/edit/${item._id}`)}>
+                          Edit
+                        </Button>
+                        <Button size="small" danger icon={<DeleteOutlined />} onClick={() => confirmDelete(item._id)}>
+                          Delete
+                        </Button>
+                      </Space>
+                    </Space>
+                  </Card>
+                </List.Item>
+              );
+            }}
+          />
+        ) : (
+          <Table
+            columns={columns}
+            dataSource={redirects}
+            rowKey="_id"
+            rowSelection={rowSelection}
+            onChange={(_, filters) => setTableFilters(filters)}
+            pagination={{
+              current: pagination.current,
+              pageSize: pagination.pageSize,
+              showSizeChanger: true,
+              showQuickJumper: true,
+              pageSizeOptions: ['10', '20', '50', '100'],
+              onChange: (page, pageSize) => setPagination({ current: page, pageSize }),
+              onShowSizeChange: (current, size) => setPagination({ current: 1, pageSize: size }),
+            }}
+            locale={{ emptyText: 'No redirects found' }}
+            scroll={{ x: 'max-content' }}
+          />
+        )}
       </Card>
 
       {/* 删除确认弹窗 */}

@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Descriptions, Button, Space, Tag, Divider, Modal, InputNumber, message } from 'antd';
+import { Card, Descriptions, Button, Space, Tag, Divider, Modal, InputNumber, message, Grid, Typography } from 'antd';
 import { useParams, useNavigate } from 'react-router-dom';
 import { EditOutlined, DeleteOutlined, QrcodeOutlined, CopyOutlined, DownloadOutlined } from '@ant-design/icons';
 import QRCode from 'qrcode.react';
 import { api } from '../services/api';
 import { appConfig } from '../config/appConfig';
+
+const { useBreakpoint } = Grid;
+const { Text } = Typography;
 
 // 样式常量
 const styles = {
@@ -47,6 +50,8 @@ const QR_DEFAULT_CONFIG = {
 };
 
 const RedirectDetail = () => {
+  const screens = useBreakpoint();
+  const isMobile = !screens.md;
   const [redirect, setRedirect] = useState(null);
   const [loading, setLoading] = useState(true);
   const [qrModalVisible, setQrModalVisible] = useState(false);
@@ -153,11 +158,11 @@ const RedirectDetail = () => {
   const shortUrl = `${appConfig.shortUrlDomain}/${redirect.shortName}`;
 
   return (
-    <div style={styles.container}>
+    <div className="page-shell" style={isMobile ? { padding: 0 } : undefined}>
       <Card title="Redirect Details" loading={loading}>
         <Space direction="vertical" size="large" style={styles.spaceFullWidth}>
           {/* 基本信息 */}
-          <Descriptions variant="bordered" column={2}>
+          <Descriptions variant="bordered" column={isMobile ? 1 : 2}>
             <Descriptions.Item label="Name" span={2}>{redirect.name}</Descriptions.Item>
             <Descriptions.Item label="Short URL">
               <a href={shortUrl} target="_blank" rel="noopener noreferrer">
@@ -203,7 +208,7 @@ const RedirectDetail = () => {
           <Divider />
 
           {/* 操作按钮 */}
-          <Space size="large">
+          <Space size="middle" wrap direction={isMobile ? 'vertical' : 'horizontal'} style={isMobile ? { width: '100%' } : undefined}>
             <Button type="primary" icon={<EditOutlined />} onClick={() => navigate(`/redirects/edit/${redirect._id}`)}>
               Edit Redirect
             </Button>
@@ -226,13 +231,13 @@ const RedirectDetail = () => {
         open={qrModalVisible}
         onCancel={() => setQrModalVisible(false)}
         footer={null}
-        width={400}
+        width={isMobile ? '90%' : 400}
       >
         <Space direction="vertical" size="large" style={styles.spaceFullWidth}>
           <div style={styles.textAlignCenter} ref={qrRef}>
             <QRCode
               value={shortUrl}
-              size={qrSize}
+              size={isMobile ? Math.min(qrSize, 220) : qrSize}
               level={QR_DEFAULT_CONFIG.level}
               includeMargin={QR_DEFAULT_CONFIG.includeMargin}
             />
@@ -271,9 +276,9 @@ const RedirectDetail = () => {
             Delete
           </Button>
         ]}
-        width={400}
+        width={isMobile ? '90%' : 400}
       >
-        <p>Are you sure you want to delete this redirect? This action cannot be undone.</p>
+        <Text>Are you sure you want to delete this redirect? This action cannot be undone.</Text>
       </Modal>
     </div>
   );

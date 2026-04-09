@@ -1,9 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Statistic, Row, Col, Progress, List, Tag } from 'antd';
+import { Card, Statistic, Row, Col, Progress, List, Tag, Grid } from 'antd';
 import { CopyOutlined, CheckCircleOutlined, ClockCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import { api } from '../services/api';
 
+const { useBreakpoint } = Grid;
+
 const Dashboard = () => {
+  const screens = useBreakpoint();
+  const isMobile = !screens.md;
   const [stats, setStats] = useState({
     totalRedirects: 0,
     pendingRedirects: 0,
@@ -71,9 +75,9 @@ const Dashboard = () => {
   };
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-shell">
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col span={6}>
+        <Col xs={24} sm={12} xl={6}>
           <Card hoverable>
             <Statistic
               title="Total Redirects"
@@ -82,7 +86,7 @@ const Dashboard = () => {
             />
           </Card>
         </Col>
-        <Col span={6}>
+        <Col xs={24} sm={12} xl={6}>
           <Card hoverable>
             <Statistic
               title="Pending Redirects"
@@ -92,7 +96,7 @@ const Dashboard = () => {
             />
           </Card>
         </Col>
-        <Col span={6}>
+        <Col xs={24} sm={12} xl={6}>
           <Card hoverable>
             <Statistic
               title="Approved Redirects"
@@ -102,7 +106,7 @@ const Dashboard = () => {
             />
           </Card>
         </Col>
-        <Col span={6}>
+        <Col xs={24} sm={12} xl={6}>
           <Card hoverable>
             <Statistic
               title="Rejected Redirects"
@@ -115,29 +119,27 @@ const Dashboard = () => {
       </Row>
 
       <Row gutter={[16, 16]}>
-        <Col span={12}>
+        <Col xs={24} lg={12}>
           <Card title="Redirect Status Distribution" loading={loading}>
-            <div style={{ padding: 24 }}>
+            <div style={{ padding: isMobile ? 8 : 24 }}>
               <Row gutter={[16, 16]}>
-                <Col span={12}>
+                <Col xs={12} sm={8}>
                   <div style={{ textAlign: 'center' }}>
-                    <Progress type="circle" percent={stats.totalRedirects > 0 ? (stats.approvedRedirects / stats.totalRedirects) * 100 : 0} 
+                    <Progress type="circle" width={isMobile ? 84 : 110} percent={stats.totalRedirects > 0 ? (stats.approvedRedirects / stats.totalRedirects) * 100 : 0} 
                               strokeColor="#52c41a" format={(percent) => `${Math.round(percent)}%`} />
                     <div style={{ marginTop: 16 }}>Approved</div>
                   </div>
                 </Col>
-                <Col span={12}>
+                <Col xs={12} sm={8}>
                   <div style={{ textAlign: 'center' }}>
-                    <Progress type="circle" percent={stats.totalRedirects > 0 ? (stats.pendingRedirects / stats.totalRedirects) * 100 : 0} 
+                    <Progress type="circle" width={isMobile ? 84 : 110} percent={stats.totalRedirects > 0 ? (stats.pendingRedirects / stats.totalRedirects) * 100 : 0} 
                               strokeColor="#faad14" format={(percent) => `${Math.round(percent)}%`} />
                     <div style={{ marginTop: 16 }}>Pending</div>
                   </div>
                 </Col>
-              </Row>
-              <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
-                <Col span={12}>
+                <Col xs={12} sm={8}>
                   <div style={{ textAlign: 'center' }}>
-                    <Progress type="circle" percent={stats.totalRedirects > 0 ? (stats.rejectedRedirects / stats.totalRedirects) * 100 : 0} 
+                    <Progress type="circle" width={isMobile ? 84 : 110} percent={stats.totalRedirects > 0 ? (stats.rejectedRedirects / stats.totalRedirects) * 100 : 0} 
                               strokeColor="#f5222d" format={(percent) => `${Math.round(percent)}%`} />
                     <div style={{ marginTop: 16 }}>Rejected</div>
                   </div>
@@ -147,7 +149,7 @@ const Dashboard = () => {
           </Card>
         </Col>
 
-        <Col span={12}>
+        <Col xs={24} lg={12}>
           <Card title="Recent Redirects" loading={loading}>
             <List
               dataSource={recentRedirects}

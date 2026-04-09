@@ -1,40 +1,60 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Layout, Menu, Avatar, Dropdown, Typography } from 'antd';
+import { Layout, Menu, Avatar, Dropdown, Typography, Drawer, Button, Grid } from 'antd';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { msalInstance } from '../config/authConfig';
-import { CopyOutlined, LogoutOutlined, DashboardOutlined, AppstoreOutlined } from '@ant-design/icons';
+import { CopyOutlined, LogoutOutlined, DashboardOutlined, AppstoreOutlined, MenuOutlined } from '@ant-design/icons';
 import { api } from '../services/api';
 import NotificationBell from './NotificationBell';
 
 const { Header, Content, Sider } = Layout;
 const { Title } = Typography;
+const { useBreakpoint } = Grid;
 
 // 样式常量
 const styles = {
   header: {
-    padding: '0 24px',
+    padding: '0 12px 0 16px',
     display: 'flex',
     alignItems: 'center',
+    justifyContent: 'space-between',
     height: '64px',
+    background: '#001529',
   },
   logo: {
     padding: '16px',
     textAlign: 'center',
   },
+  headerLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    minWidth: 0,
+    gap: 8,
+  },
+  mobileTitle: {
+    color: '#fff',
+    margin: 0,
+    fontSize: 16,
+    lineHeight: '24px',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
   userInfoContainer: {
-    width: '240px',
     display: 'flex',
     justifyContent: 'flex-end',
     alignItems: 'center',
     height: '100%',
+    minWidth: 0,
+    gap: 8,
   },
   dropdownTrigger: {
     display: 'flex',
     alignItems: 'center',
-    padding: '8px 12px',
+    padding: '8px',
     cursor: 'pointer',
     borderRadius: 4,
     transition: 'background-color 0.2s',
+    minWidth: 0,
   },
   dropdownTriggerHover: {
     backgroundColor: 'rgba(24, 144, 255, 0.1)',
@@ -42,7 +62,7 @@ const styles = {
   avatarContainer: {
     width: 32,
     height: 32,
-    marginRight: 8,
+    marginRight: 6,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -54,8 +74,8 @@ const styles = {
     lineHeight: '32px',
   },
   userNameContainer: {
-    width: '160px',
-    minWidth: '160px',
+    width: '140px',
+    minWidth: '80px',
     display: 'flex',
     alignItems: 'center',
   },
@@ -69,8 +89,13 @@ const styles = {
   },
   content: {
     margin: '16px',
-    padding: 24,
+    padding: 20,
     background: '#fff',
+    borderRadius: 8,
+  },
+  mobileContent: {
+    margin: 8,
+    padding: 12,
     borderRadius: 8,
   },
 };
@@ -89,7 +114,10 @@ const getInitials = (displayName) => {
 };
 
 const LayoutComponent = ({ children }) => {
+  const screens = useBreakpoint();
+  const isMobile = !screens.md;
   const [collapsed, setCollapsed] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [user, setUser] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -186,50 +214,104 @@ const LayoutComponent = ({ children }) => {
     return items;
   };
 
+  const menuItems = getMenuItems();
+
+  const getMenuState = () => {
+    if (location.pathname.startsWith('/admin/dashboard')) {
+      return { selectedKey: 'admin-dashboard', openKeys: ['admin'] };
+    }
+    if (location.pathname.startsWith('/admin/approval')) {
+      return { selectedKey: 'redirect-approval', openKeys: ['admin'] };
+    }
+    if (location.pathname.startsWith('/dashboard')) {
+      return { selectedKey: 'dashboard', openKeys: [] };
+    }
+    return { selectedKey: 'redirects', openKeys: [] };
+  };
+
+  const { selectedKey, openKeys } = getMenuState();
+
+  const renderMenu = () => (
+    <Menu
+      theme="dark"
+      mode="inline"
+      className="sider-nav-menu"
+      selectedKeys={[selectedKey]}
+      defaultOpenKeys={openKeys}
+      items={menuItems}
+      onClick={() => {
+        if (isMobile) {
+          setDrawerOpen(false);
+        }
+      }}
+    />
+  );
+
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed}>
-        <div className="logo" style={styles.logo}>
-          <Title level={4} style={{ color: '#fff', margin: 0 }}>
-            {collapsed ? 'AKA' : 'AKA Platform'}
-          </Title>
-        </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          className="sider-nav-menu"
-          selectedKeys={[location.pathname.split('/')[1] || 'dashboard']}
-          items={getMenuItems()}
-        />
-      </Sider>
+      {!isMobile && (
+        <Sider collapsible collapsed={collapsed} onCollapse={setCollapsed} width={232}>
+          <div className="logo" style={styles.logo}>
+            <Title level={4} style={{ color: '#fff', margin: 0 }}>
+              {collapsed ? 'AKA' : 'AKA Platform'}
+            </Title>
+          </div>
+          {renderMenu()}
+        </Sider>
+      )}
+      {isMobile && (
+        <Drawer
+          title="AKA Platform"
+          placement="left"
+          width={260}
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          bodyStyle={{ padding: 0, background: '#001529' }}
+          headerStyle={{ background: '#001529', color: '#fff', borderBottomColor: '#0b2a48' }}
+          styles={{
+            header: { color: '#fff' },
+            body: { padding: 0, background: '#001529' },
+          }}
+        >
+          {renderMenu()}
+        </Drawer>
+      )}
       <Layout className="site-layout">
         <Header className="site-layout-background" style={styles.header}>
-          {/* 占位符，将内容推到右侧 */}
-          <div style={{ flex: 1 }}></div>
-          
-          {/* 用户信息区域 */}
+          <div style={styles.headerLeft}>
+            {isMobile && (
+              <Button
+                type="text"
+                icon={<MenuOutlined style={{ color: '#fff', fontSize: 18 }} />}
+                onClick={() => setDrawerOpen(true)}
+                aria-label="Open navigation menu"
+              />
+            )}
+            {isMobile && <Title level={5} style={styles.mobileTitle}>AKA Platform</Title>}
+          </div>
+
           <div style={styles.userInfoContainer}>
-            <NotificationBell />
+            <NotificationBell isMobile={isMobile} />
             <Dropdown menu={userMenu} trigger={['click']}>
               <div style={styles.dropdownTrigger}>
-                {/* Avatar区域 */}
                 <div style={styles.avatarContainer}>
                   <Avatar style={styles.avatar}>
                     {getInitials(user?.displayName)}
                   </Avatar>
                 </div>
-                
-                {/* 用户名区域 */}
-                <div style={styles.userNameContainer}>
-                  <span style={styles.userName}>
-                    {user?.displayName || 'User'}
-                  </span>
-                </div>
+
+                {!isMobile && (
+                  <div style={styles.userNameContainer}>
+                    <span style={styles.userName}>
+                      {user?.displayName || 'User'}
+                    </span>
+                  </div>
+                )}
               </div>
             </Dropdown>
           </div>
         </Header>
-        <Content style={styles.content}>
+        <Content style={isMobile ? { ...styles.content, ...styles.mobileContent } : styles.content}>
           {children}
         </Content>
       </Layout>
