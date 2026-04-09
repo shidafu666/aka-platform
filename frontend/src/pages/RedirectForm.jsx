@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Form, Input, InputNumber, Button, Space, Select, Tag, message, Spin } from 'antd';
+import { Card, Form, Input, Button, Space, Select, message, Grid } from 'antd';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useMsal } from '@azure/msal-react';
 import { api } from '../services/api';
@@ -8,11 +8,14 @@ import { UserOutlined, LinkOutlined, TagOutlined } from '@ant-design/icons';
 import { appConfig } from '../config/appConfig';
 
 const ENABLE_OWNER_SEARCH = appConfig.enableOwnerSearch;
+const { useBreakpoint } = Grid;
 
 const { Option } = Select;
 const { TextArea } = Input;
 
 const RedirectForm = () => {
+  const screens = useBreakpoint();
+  const isMobile = !screens.md;
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
   const [userSearchLoading, setUserSearchLoading] = useState(false);
@@ -152,10 +155,11 @@ const RedirectForm = () => {
   };
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-shell">
       <Card 
         title={isEditing ? 'Edit Redirect' : 'Create New Redirect'} 
         loading={loading}
+        style={{ maxWidth: 860, margin: '0 auto' }}
       >
         <Form
           form={form}
@@ -244,12 +248,11 @@ const RedirectForm = () => {
               { max: 50, message: 'Short URL should be less than 50 characters' },
             ]}
           >
-            <Space.Compact>
-              <Space.Addon style={{ whiteSpace: 'nowrap', overflow: 'visible', textOverflow: 'ellipsis', maxWidth: '100%' }}>
-                {appConfig.shortUrlDomain}/
-              </Space.Addon>
-              <Input prefix={<TagOutlined />} placeholder={form.getFieldValue('shortName') || "Enter short URL path"} />
-            </Space.Compact>
+            <Input
+              addonBefore={`${appConfig.shortUrlDomain}/`}
+              prefix={<TagOutlined />}
+              placeholder={form.getFieldValue('shortName') || 'Enter short URL path'}
+            />
           </Form.Item>
 
           <Form.Item
@@ -264,7 +267,7 @@ const RedirectForm = () => {
           </Form.Item>
 
           <Form.Item>
-            <Space size="large">
+            <Space size={isMobile ? 'small' : 'large'} direction={isMobile ? 'vertical' : 'horizontal'} style={isMobile ? { width: '100%' } : undefined}>
               <Button type="primary" htmlType="submit" loading={loading}>
                 {isEditing ? 'Update Redirect' : 'Create Redirect'}
               </Button>

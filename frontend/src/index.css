@@ -14,6 +14,10 @@ body {
   background-color: #f0f2f5;
 }
 
+#root {
+  min-height: 100vh;
+}
+
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
@@ -84,4 +88,33 @@ code {
 .ant-table-thead > tr > th {
   background-color: #fafafa;
   font-weight: 500;
+}
+
+.page-shell {
+  padding: 24px;
+}
+
+@media (max-width: 992px) {
+  .page-shell {
+    padding: 12px;
+  }
+
+  .ant-card-head-title {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 768px) {
+  .ant-card {
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08);
+  }
+
+  .ant-table {
+    font-size: 13px;
+  }
+
+  .ant-descriptions-item-label,
+  .ant-descriptions-item-content {
+    padding: 10px 12px !important;
+  }
 }

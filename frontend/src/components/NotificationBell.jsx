@@ -14,7 +14,7 @@ const typeTag = {
   redirect_pending: { color: 'gold', label: 'Pending Review' },
 };
 
-const NotificationBell = () => {
+const NotificationBell = ({ isMobile = false }) => {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
@@ -62,7 +62,7 @@ const NotificationBell = () => {
   const unreadCount = notifications.length;
 
   const content = (
-    <div style={{ width: 360 }}>
+    <div style={{ width: isMobile ? 300 : 360, maxWidth: '90vw' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <Text strong>Notifications</Text>
         {notifications.length > 0 && (
@@ -116,11 +116,11 @@ const NotificationBell = () => {
       placement="bottomRight"
       arrow={false}
     >
-    <div style={{ marginRight: 20, display: 'inline-flex', alignItems: 'center' }}>
+    <div style={{ marginRight: isMobile ? 4 : 12, display: 'inline-flex', alignItems: 'center' }}>
       <Badge count={unreadCount} size="small">
         <BellOutlined
           style={{
-            fontSize: 20,
+            fontSize: isMobile ? 18 : 20,
             color: 'white',
             cursor: 'pointer',
           }}
