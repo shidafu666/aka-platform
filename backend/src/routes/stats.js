@@ -4,6 +4,12 @@ const { authenticate, authorize } = require('../middleware/auth');
 const Redirect = require('../models/Redirect');
 const AccessLog = require('../models/AccessLog');
 
+const parseDays = (days, fallback = 30) => {
+  const parsed = parseInt(days, 10);
+  if (Number.isNaN(parsed) || parsed <= 0) return fallback;
+  return Math.min(parsed, 3650);
+};
+
 // 获取Redirect创建趋势
 router.get('/trends/redirects', authenticate, authorize(['admin']), async (req, res) => {
   try {
@@ -87,10 +93,12 @@ router.get('/trends/clicks', authenticate, authorize(['admin']), async (req, res
 // 获取Top 10热门短链接
 router.get('/top/short-urls', authenticate, authorize(['admin']), async (req, res) => {
   try {
-    const { days = 30 } = req.query;
+    const days = parseDays(req.query.days);
     const endDate = new Date();
     const startDate = new Date();
-    startDate.setDate(endDate.getDate() - parseInt(days));
+    startDate.setDate(endDate.getDate() - days);
+
+    const redirectCollection = Redirect.collection.name;
     
     // 统计短链接点击量
     const topShortUrls = await AccessLog.aggregate([
@@ -103,9 +111,21 @@ router.get('/top/short-urls', authenticate, authorize(['admin']), async (req, re
         }
       },
       {
+        $group: {
+          _id: '$project',
+          clickCount: { $sum: 1 }
+        }
+      },
+      {
+        $sort: { clickCount: -1 }
+      },
+      {
+        $limit: 10
+      },
+      {
         $lookup: {
-          from: 'projects',
-          localField: 'project',
+          from: redirectCollection,
+          localField: '_id',
           foreignField: '_id',
           as: 'projectInfo'
         }
@@ -115,18 +135,50 @@ router.get('/top/short-urls', authenticate, authorize(['admin']), async (req, re
       },
       {
         $group: {
-          _id: '$projectInfo.shortName',
+          _id: '$projectInfo._id',
+          shortName: { $first: '$projectInfo.shortName' },
           targetUrl: { $first: '$projectInfo.targetUrl' },
-          clickCount: { $sum: 1 }
+          clickCount: { $first: '$clickCount' }
         }
       },
       {
-        $sort: { clickCount: -1 }
+        $project: {
+          _id: 0,
+          projectId: '$_id',
+          shortName: 1,
+          targetUrl: 1,
+          clickCount: 1
+        }
       },
       {
-        $limit: 10
+        $sort: { clickCount: -1, shortName: 1 }
       }
     ]);
+
+    // 当最近 days 天访问日志较少时，用 Redirect 累计点击量补齐到最多 10 条
+    if (topShortUrls.length < 10) {
+      const existingProjectIds = topShortUrls
+        .map((item) => item.projectId)
+        .filter(Boolean);
+
+      const fallbackShortUrls = await Redirect.find({
+        _id: { $nin: existingProjectIds },
+        'stats.clickCount': { $gt: 0 }
+      })
+        .sort({ 'stats.clickCount': -1, shortName: 1 })
+        .limit(10 - topShortUrls.length)
+        .select({ shortName: 1, targetUrl: 1, 'stats.clickCount': 1 })
+        .lean();
+
+      topShortUrls.push(
+        ...fallbackShortUrls.map((item) => ({
+          projectId: item._id,
+          shortName: item.shortName,
+          targetUrl: item.targetUrl,
+          clickCount: item.stats?.clickCount || 0,
+        }))
+      );
+    }
     
     res.json(topShortUrls);
   } catch (error) {
@@ -137,18 +189,22 @@ router.get('/top/short-urls', authenticate, authorize(['admin']), async (req, re
 // 获取Top用户
 router.get('/top/users', authenticate, authorize(['admin']), async (req, res) => {
   try {
-    const { days = 30 } = req.query;
+    const days = parseDays(req.query.days);
     const endDate = new Date();
     const startDate = new Date();
-    startDate.setDate(endDate.getDate() - parseInt(days));
+    startDate.setDate(endDate.getDate() - days);
+
+    const usersCollection = Redirect.db.model('User').collection.name;
     
     // 统计用户创建的Redirect数量
     const topUsers = await Redirect.aggregate([
       {
         $match: {
-          'stats.createdAt': {
-            $gte: startDate,
-            $lte: endDate
+          $expr: {
+            $and: [
+              { $gte: [{ $ifNull: ['$stats.createdAt', '$createdAt'] }, startDate] },
+              { $lte: [{ $ifNull: ['$stats.createdAt', '$createdAt'] }, endDate] }
+            ]
           }
         }
       },
@@ -156,14 +212,46 @@ router.get('/top/users', authenticate, authorize(['admin']), async (req, res) =>
         $unwind: { path: '$owners', preserveNullAndEmptyArrays: true }
       },
       {
+        $addFields: {
+          ownerAzureId: {
+            $switch: {
+              branches: [
+                {
+                  case: { $eq: [{ $type: '$owners' }, 'object'] },
+                  then: '$owners.azureId'
+                },
+                {
+                  case: { $eq: [{ $type: '$owners' }, 'string'] },
+                  then: '$owners'
+                }
+              ],
+              default: null
+            }
+          },
+          ownerDisplayName: {
+            $cond: [{ $eq: [{ $type: '$owners' }, 'object'] }, '$owners.displayName', null]
+          },
+          ownerEmail: {
+            $cond: [{ $eq: [{ $type: '$owners' }, 'object'] }, '$owners.email', null]
+          }
+        }
+      },
+      {
+        $match: {
+          ownerAzureId: { $exists: true, $nin: [null, ''] }
+        }
+      },
+      {
         $group: {
-          _id: '$owners',
+          _id: '$ownerAzureId',
+          ownerDisplayName: { $first: '$ownerDisplayName' },
+          ownerEmail: { $first: '$ownerEmail' },
           projectCount: { $sum: 1 }
         }
       },
       {
         $lookup: {
-          from: 'users',
+          from: usersCollection,
           localField: '_id',
           foreignField: 'azureId',
           as: 'userInfo'
@@ -178,12 +266,12 @@ router.get('/top/users', authenticate, authorize(['admin']), async (req, res) =>
       {
         $project: {
           _id: 0,
-          userId: '$userInfo._id',
+          azureId: '$_id',
           displayName: {
-            $ifNull: ['$userInfo.displayName', 'Unknown User']
+            $ifNull: ['$userInfo.displayName', { $ifNull: ['$ownerDisplayName', 'Unknown User'] }]
           },
           email: {
-            $ifNull: ['$userInfo.email', 'unknown@example.com']
+            $ifNull: ['$userInfo.email', { $ifNull: ['$ownerEmail', 'unknown@example.com'] }]
           },
           projectCount: 1
         }

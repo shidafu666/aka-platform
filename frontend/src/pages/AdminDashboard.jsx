@@ -87,17 +87,25 @@ const AdminDashboard = () => {
       });
 
       // 处理topShortLinks数据 - 将_id字段重命名为shortName，clickCount重命名为count
-      const processedTopShortLinks = topShortLinksResponse.data.map(item => ({
-        shortName: item._id,
-        targetUrl: item.targetUrl,
-        count: item.clickCount
-      }));
+      const processedTopShortLinks = (topShortLinksResponse.data || [])
+        .map((item, index) => ({
+          shortName: item.shortName || item._id || `link-${index + 1}`,
+          targetUrl: item.targetUrl || '-',
+          count: Number(item.clickCount ?? item.count ?? 0),
+        }))
+        .filter((item) => item.shortName)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
       
       // 处理topUsers数据 - 将displayName重命名为user，projectCount重命名为count
-      const processedTopUsers = topUsersResponse.data.map(item => ({
-        user: item.displayName,
-        count: item.projectCount
-      }));
+      const processedTopUsers = (topUsersResponse.data || [])
+        .map((item) => ({
+          user: item.displayName || item.user || item.email || 'Unknown User',
+          count: Number(item.projectCount ?? item.count ?? 0),
+        }))
+        .filter((item) => item.user)
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
 
       setTopShortLinks(processedTopShortLinks);
       setTopUsers(processedTopUsers);
